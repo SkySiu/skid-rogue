@@ -1,6 +1,6 @@
 /* ---------- effects: flat paint in hard steps with an ink edge, like the rest of the game ---------- */
-/* smoke: fat balls whose ink sits far behind them, so a trail melts into one cloud with a single outline */
-const PUFFS={a:[],b:new Batch(merge([P(sp(.5,10,7),'A',0,0,0)]),420,{push:1.1,ink:.8}),
+/* smoke: fat balls. All their ink is painted first, on the ground, so a trail melts into one cloud with a single line right round it */
+const PUFFS={a:[],b:new Batch(merge([P(sp(.5,10,7),'A',0,0,0)]),420,{push:-2.6,ink:.62,under:1}),
  add(x,y,z,vx,vy,vz,s,c,life,o){if(this.a.length>=420)this.a.shift();this.a.push({x,y,z,vx,vy,vz,s,c:rgb(c),life,t:0,g:o||0})},
  upd(dt){const m=_s,b=this.b;b.begin();let j=0;const A=this.a,d=Math.exp(-2.6*dt);for(let i=0;i<A.length;i++){const p=A[i];p.t+=dt;if(p.t>=p.life)continue;A[j++]=p;p.vx*=d;p.vz*=d;p.vy=p.vy*d+p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const k=p.t/p.life,s=p.s*(k<.22?.35+.65*Math.sin(k/.22*HP):1-Math.pow((k-.22)/.78,2.4));if(s<.03)continue;
    m[0]=m[5]=m[10]=s;m[1]=m[2]=m[4]=m[6]=m[8]=m[9]=0;m[3]=p.x;m[7]=p.y;m[11]=p.z;b.add(m,p.c)}A.length=j;b.end()}};

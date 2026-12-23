@@ -6,8 +6,9 @@ html,body{height:100%;overflow:hidden;background:#1c1733;touch-action:none;overs
 body{font-family:'Lilita One','Arial Black',Impact,sans-serif;color:#fff}
 canvas.full{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ov{pointer-events:none}
-.ol{text-shadow:-3px -3px 0 #111,3px -3px 0 #111,-3px 3px 0 #111,3px 3px 0 #111,0 4px 0 #111,0 -4px 0 #111,4px 0 0 #111,-4px 0 0 #111,0 7px 0 #111}
-.ols{text-shadow:-2px -2px 0 #111,2px -2px 0 #111,-2px 2px 0 #111,2px 2px 0 #111,0 3px 0 #111,0 -2px 0 #111,2px 0 0 #111,-2px 0 0 #111}
+#ins{position:fixed;left:0;top:0;width:100%;display:block;pointer-events:none;visibility:hidden}
+/* drawn with a round pen, so the thick line has no corners */.ol{text-shadow:-4px 0 0 #111,-3.7px -1.5px 0 #111,-2.8px -2.8px 0 #111,-1.5px -3.7px 0 #111,0 -4px 0 #111,1.5px -3.7px 0 #111,2.8px -2.8px 0 #111,3.7px -1.5px 0 #111,4px 0 0 #111,4px 3px 0 #111,3.7px 4.5px 0 #111,2.8px 5.8px 0 #111,1.5px 6.7px 0 #111,0 7px 0 #111,-1.5px 6.7px 0 #111,-2.8px 5.8px 0 #111,-3.7px 4.5px 0 #111,-4px 3px 0 #111,-4px 1.5px 0 #111,4px 1.5px 0 #111}
+.ols{text-shadow:-2.3px 0 0 #111,-2.1px -1px 0 #111,-1.4px -1.8px 0 #111,-.5px -2.2px 0 #111,.5px -2.2px 0 #111,1.4px -1.8px 0 #111,2.1px -1px 0 #111,2.3px 0 0 #111,2.3px 1px 0 #111,2.1px 2px 0 #111,1.4px 2.8px 0 #111,.5px 3.2px 0 #111,-.5px 3.2px 0 #111,-1.4px 2.8px 0 #111,-2.1px 2px 0 #111,-2.3px 1px 0 #111,-2.3px .5px 0 #111,2.3px .5px 0 #111}
 button{font-family:inherit;color:#111;cursor:pointer;touch-action:none}
 .btn{border:5px solid #111;border-radius:20px;background:#ffd23f;box-shadow:0 7px 0 #111;font-size:24px;line-height:1.1;padding:12px 26px;transition:transform .06s,box-shadow .06s}
 .btn:active{transform:translateY(6px);box-shadow:0 1px 0 #111}
@@ -24,7 +25,7 @@ body>div{transition:opacity .16s}body.wipe>div{opacity:0!important;pointer-event
 
 /* ---- race ---- */
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
-/* the gauge and the globe are drawn in 3D (DASH); between them hang two small buttons */
+/* the rev counter and the planet are drawn in 3D on a sheet of their own (DASH); between them hang two small buttons */
 #mid{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
 .bar{position:relative;height:26px;background:#3a3352;border:4px solid #111;border-radius:14px;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;will-change:transform}
@@ -42,9 +43,9 @@ body>div{transition:opacity .16s}body.wipe>div{opacity:0!important;pointer-event
 .sb.on{background:#2ed573}
 .sb.ic{padding:0;width:44px;display:grid;place-items:center}.sb.ic canvas{width:26px;height:26px}
 #boss{position:absolute;left:50%;transform:translateX(-50%);top:calc(166px + env(safe-area-inset-top));width:min(80vw,440px);text-align:center;font-size:19px;line-height:1}
-#boss .bar{height:22px;margin-top:5px}#boss .val{background:#a55eea}#boss.st .val{background:#8df5b4}
+#boss .bar{height:22px;margin-top:5px}#boss .val{background:#a55eea}#boss.st .val{background:#8df5b4}#boss{transition:opacity .25s}#hud.grid #boss{opacity:0}
 #note{position:absolute;left:50%;top:calc(128px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:3px;transform:translateX(-50%) perspective(420px) rotateY(88deg);opacity:0;transition:transform .26s cubic-bezier(.2,1.9,.4,1),opacity .08s}
-#note.on{transform:translateX(-50%) perspective(420px) rotateY(-9deg);opacity:1}#ntI canvas{filter:drop-shadow(-5px 5px 0 rgba(22,26,46,.34))}
+#note.on{transform:translateX(-50%) perspective(420px) rotateY(-9deg);opacity:1}
 #ntI canvas{width:56px;height:56px;display:block}#ntT{font-weight:400;font-size:15px;white-space:nowrap}
 #note.bad #ntT{color:#ffd23f;font-size:24px}#note.bad #ntI{animation:shk .12s infinite alternate}@keyframes shk{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 #flair{position:absolute;right:calc(14px + env(safe-area-inset-right));top:31%;text-align:right;opacity:0;transition:opacity .25s;font-size:21px;line-height:.95;color:#ffd23f}
@@ -53,7 +54,7 @@ body>div{transition:opacity .16s}body.wipe>div{opacity:0!important;pointer-event
 #hint{position:absolute;left:18px;right:18px;bottom:calc(252px + env(safe-area-inset-bottom));text-align:center;font-size:19px;line-height:1.25;opacity:0;transition:opacity .3s}
 #hud.calm #note,#hud.calm #flair,#hud.calm #mid{opacity:0!important;pointer-events:none}#hud.calm #mid *{pointer-events:none}
 #ban{position:fixed;left:0;right:0;top:34%;background:#ff4757;border:solid #111;border-width:6px 0;padding:10px;text-align:center;font-size:clamp(30px,9vw,60px);line-height:1.05;transform:perspective(700px) translateX(-110%) rotateZ(-4deg) rotateY(24deg);pointer-events:none}
-#ban{text-shadow:-3px -3px 0 #111,3px -3px 0 #111,-3px 3px 0 #111,3px 3px 0 #111,0 4px 0 #111,0 -4px 0 #111,4px 0 0 #111,-4px 0 0 #111,-13px 11px 0 rgba(22,26,46,.3),-10px 8px 0 rgba(22,26,46,.3)}
+#ban{text-shadow:-4px 0 0 #111,-3.7px -1.5px 0 #111,-2.8px -2.8px 0 #111,-1.5px -3.7px 0 #111,0 -4px 0 #111,1.5px -3.7px 0 #111,2.8px -2.8px 0 #111,3.7px -1.5px 0 #111,4px 0 0 #111,4px 3px 0 #111,3.7px 4.5px 0 #111,2.8px 5.8px 0 #111,1.5px 6.7px 0 #111,0 7px 0 #111,-1.5px 6.7px 0 #111,-2.8px 5.8px 0 #111,-3.7px 4.5px 0 #111,-4px 3px 0 #111,-4px 1.5px 0 #111,4px 1.5px 0 #111}
 #ban small{display:block;font-size:.42em}
 #ban.go{animation:ban 1.45s cubic-bezier(.2,.9,.3,1)}
 @keyframes ban{0%{transform:perspective(700px) translateX(-110%) rotateZ(-4deg) rotateY(38deg)}18%{transform:perspective(700px) rotateZ(-4deg) rotateY(-15deg) scale(1.16)}76%{transform:perspective(700px) rotateZ(-4deg) rotateY(-9deg) scale(1.12)}100%{transform:perspective(700px) translateX(110%) rotateZ(-4deg) rotateY(-40deg)}}
@@ -129,9 +130,10 @@ body>div{transition:opacity .16s}body.wipe>div{opacity:0!important;pointer-event
 #mR .btn{font-size:21px;padding:10px 20px}
 
 @media(orientation:landscape){
+ #boss{top:calc(60px + env(safe-area-inset-top));width:min(44vw,440px)}
  #cards{flex-direction:row;width:min(94vw,860px);justify-content:center}.card{flex:1;flex-direction:column;max-width:270px;text-align:center}.card .win{width:auto;height:clamp(76px,29vh,170px);margin:7px 7px 0}.rw{justify-content:center}.card .tx{padding-bottom:12px;justify-content:flex-start}.card.shop .tx{padding-bottom:46px}.card .pr{right:auto;top:auto;bottom:9px;left:50%;transform:translateX(-50%)}
  #pkP{flex-direction:row}#pkI{width:min(48%,500px);border-top:0;border-left:6px solid #111;justify-content:center;padding:12px calc(15px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 15px;overflow:hidden}
- #note{top:calc(64px + env(safe-area-inset-top));left:68%}#note.lf{left:36%}#hint{bottom:18px;left:240px;right:240px}#mid{flex-direction:row}#mid #auto{order:-1}
+ #note{top:calc(64px + env(safe-area-inset-top));left:68%}#hud.bs #note{top:calc(116px + env(safe-area-inset-top))}#note.lf{left:36%}#hint{bottom:18px;left:240px;right:240px}#mid{flex-direction:row}#mid #auto{order:-1}
 }
 @media(orientation:landscape) and (max-height:520px){
  #title{padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom))}#logo h1{font-size:72px}#logo .a{margin-right:14px}#logo br{display:none}#title .low{gap:9px}#play{font-size:28px;padding:8px 44px}.tip{font-size:13px}

@@ -76,7 +76,7 @@ function banner(t,s,c){const b=$('ban');b.textContent=t;if(s)b.append(E('small',
 
 /* ---------- in the race ---------- */
 Object.assign(HUD,{on:0,s:{},nt:0,q:[],
- build(){this.s={};vis('boss',!!G.boss);if(G.boss)$('bn').textContent=G.boss.boss.D.n;$('flair').style.opacity=0;$('note').classList.remove('on','bad');this.q=[];this.nt=0;this.ni=0;DASH.stage(G.S)},
+ build(){this.s={};vis('boss',!!G.boss);$('hud').classList.toggle('bs',!!G.boss);if(G.boss)$('bn').textContent=G.boss.boss.D.n;$('flair').style.opacity=0;$('note').classList.remove('on','bad');this.q=[];this.nt=0;this.ni=0;DASH.stage(G.S)},
  passed(p){SFX.pass(p);const c=G.me;gain(3);if(p===1){word('1ST!',c.x,3,c.z,'#ffd23f',40);SFX.cheer(.8);flair('first',100,'FIRST PLACE')}},
  /* small change is counted, not announced */flair(n,p){if(p<55&&G.combo<4)return;$('flN').textContent=n;$('flX').textContent=(G.combo>1?'x'+G.combo+'  ':'')+'+'+p;const f=$('flair');f.style.opacity=1;pop(f)},
  /* co-driver: what comes next, just early enough */
@@ -86,7 +86,7 @@ Object.assign(HUD,{on:0,s:{},nt:0,q:[],
  showNote(ic,t,d,bad){this.side();const n=$('note');$('ntI').innerHTML='';$('ntI').append(icon(ic,132));$('ntT').textContent=t;n.classList.toggle('bad',!!bad);n.classList.add('on');this.nt=d;this.nb=bad;if(bad)SFX.count();else SFX.note()},
  notes(dt){const S=G.S,c=G.me;if((this.nt-=dt)<=0&&this.nt>-9){$('note').classList.remove('on');this.nt=-10}else if(this.nt>0)this.side();if(!S.all){const L=S.notes.filter(n=>n.k==='hair'||n.k==='hard'||n.k==='mid'&&/* the globe shows the gentle ones */n.e-n.i>16).map((n,i,A)=>{const nx=A[i+1],es=nx&&nx.sg!==n.sg&&nx.i-n.e<7&&n.k!=='hair'&&nx.k!=='hair';return{i:n.i,ic:n.k==='hair'?(n.sg>0?'hairl':'hairr'):es?(n.sg>0?'essl':'essr'):n.sg>0?'left':'right',t:n.k==='hair'?'HAIRPIN':es?'ESSES':n.k==='hard'?'HARD':'',es}});for(const f of S.F)if(f.t!=='train')L.push({i:f.i,ic:{jump:'jump',crest:'crest',crowd:'crowd',sheep:'sheep',cliff:'cliff',short:'short',cross:'cross'}[f.t],t:{cross:'CROSSING!',jump:'JUMP',crest:'CREST',crowd:'CROWD',sheep:'SHEEP',cliff:'CLIFF!',short:'SHORT CUT'}[f.t]});S.all=L.filter(q=>q.ic).sort((a,b)=>a.i-b.i);this.ni=0}
   const L=S.all;while(this.ni<L.length&&L[this.ni].i<c.i+2)this.ni++;const n=L[this.ni];if(n&&!(this.nb&&this.nt>0)&&(n.i-c.i)*DS<10+c.sp*1.5){this.showNote(n.ic,n.t,Math.max(.75,(n.i-c.i)*DS/Math.max(8,c.sp)+.1));this.ni++;if(n.es)this.ni++}},
- upd(dt){const c=G.me,s=this.s,S=G.S;if(!c)return;const calm=G.phase!=='race'&&G.phase!=='grid'||!!G.hold;if(s.calm!==calm){s.calm=calm;$('hud').classList.toggle('calm',calm)}
+ upd(dt){const c=G.me,s=this.s,S=G.S;if(!c)return;const calm=G.phase!=='race'&&G.phase!=='grid'||!!G.hold;if(s.calm!==calm){s.calm=calm;$('hud').classList.toggle('calm',calm)}/* the numbers have the stage */if(s.ph!==G.phase){s.ph=G.phase;$('hud').classList.toggle('grid',G.phase==='grid')}
   const cn=G.kind==='getaway'?G.coins+G.loot:G.coins;if(s.cn!==cn){const e=$('cn');e.innerHTML='';e.append(icon('coin',44),String(cn));if(s.cn!==undefined&&cn>s.cn)pop(e);s.cn=cn}
   if(G.boss){const B=G.boss,q=clamp(B.hp/B.st.hp,0,1).toFixed(3);if(s.b!==q){s.b=q;$('bV').style.transform=$('bL').style.transform='scaleX('+q+')'}$('boss').classList.toggle('st',B.boss.stun>0)}
   if(G.ct>0&&(G.ct-=dt)<=0){G.combo=0;$('flair').style.opacity=0}if(G.phase==='race')this.notes(dt)}

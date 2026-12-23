@@ -9,8 +9,8 @@ or use the Chrome menu, "Add to Home screen", to open it full screen like an app
 Once it has been played online it also opens offline.
 
 **Playing:** one thumb. Point where the nose should go on the screen; the car drives itself. Its path bends towards the
-nose, so swing early, and swing wide to brake. There is no button: a slide saves up nitro, shown in the ring round
-the rev gauge, and letting go fires it. When the ring is on fire, it is full. Gutters, jumps, rams and near misses save some up too. Keyboard: WASD or arrows point the
+nose, so swing early, and swing wide to brake. There is no button: a slide saves up nitro, shown in the bar round
+the rev counter, and letting go fires it. When the bar is on fire, it is full. Gutters, jumps, rams and near misses save some up too. Keyboard: WASD or arrows point the
 nose, let go or press SPACE to fire, 1 to 4 pick a card. Gamepads work too. AUTO lets the car drive itself.
 
 **On the road:** drop your inside wheels into the gutter of a tight corner. It is a real channel: the wheels go down
@@ -41,8 +41,12 @@ live at the address above within a minute or two.
 - How far the body leans in a slide: `leanTick()` in `04-rig.js` and its call in `show()` in `14-race.js`.
 - Weight: `kg` of every part and `tune()` in `15-parts.js`, the six bodies in `BODY` in `16-foes.js`.
 - The car's face, scars, plates, trust and diary: `16-1-own.js`. The home screen: `18-1-home.js`.
-- The gauge, the globe and the 3-2-1: `17-0-dash.js`. Every piece is a flat drawing at its own depth.
-- The line round the cars: `04-1-line.js`.
+- The rev counter and the little planet: `17-0-dash.js`. They have a canvas of their own (`#ins`) with every dot the screen
+  has. Every piece is a flat drawing at its own depth; the letters are a distance field, sharp at any size.
+- The 3-2-1: `17-1-count.js`. Solid letters in the race itself that drop onto the road behind you.
+- The line round the cars: `04-1-line.js`. It reads the depth of the picture, and phones only do that properly when asked
+  for `highp`. A car's own line must never write depth where that car is, or it can swallow the whole car.
+- Sharpness: a slow phone draws fewer dots, a phone that got through a stage without a hitch more (`19-main.js`).
 - Rain, picture and sound: `13-4-rain.js`, as in Walled City Brawl.
 - Sound: every effect is built from scratch in `13-1-synth.js`, one line each, and played through `13-2-sound.js`
   (`SXV` is how loud the road is). Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song

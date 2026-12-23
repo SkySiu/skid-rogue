@@ -91,19 +91,19 @@ function lights(){const S=WL.S,L=[...BEAMS,...POOLS];for(const b of L)b.begin();
 
 /* ---------- camera: Drifting Tofu's (its `_follow`). It never turns, because the stick is a compass and needs a fixed "down". The road runs down the screen, the car sits near the top,
    the view leads along the path and leans towards the stick, pulls back with speed and banks a little into a corner. Tofu fakes its depth with a long lens; ours is a real one: far away and narrow */
-const CAM={yaw:Math.PI,x:0,y:0,z:0,lx:0,lz:0,d:102,fov:30,pit:Math.asin(KY),tn:0,rl:0,pn:0,pa:0,hv:50,big:0};
+const CAM={yaw:Math.PI,x:0,y:0,z:0,lx:0,lz:0,d:102,fov:30,pit:Math.asin(KY),tn:0,rl:0,pn:0,pa:0,hv:50,big:0,/* how far under the middle the view looks ahead. While they count, your car stands in the middle and the numbers land behind it */gr:0,down(){return WL.S&&WL.S.circ?0:lerp(.2,VW>VH?.02:.045,this.gr)}};
 /* metres the picture is high: a narrow phone shows 24 m of width, a wide screen 42 m of height */
 const tall=()=>{const a=VW/VH;return a<.62?24/a:lerp(38.7,42,clamp((a-.62)/.6,0,1))};
 function camSnap(c){c=c||G.me;CAM.x=c.x;CAM.z=c.z;CAM.y=CAM.ref=c.gy;CAM.lx=CAM.lz=CAM.tn=CAM.rl=CAM.pn=CAM.pa=0;CAM.was=0}
 function camera(dt){const c=G.focus||G.me,S=WL.S;if(!c)return;const a=VW/VH;G.shake=Math.max(0,G.shake-dt*1.7);
  /* it follows the ground, not every hop; but when the car falls, it falls along */
  if(CAM.ref===undefined)CAM.ref=c.gy;CAM.ref=c.nc||c.dead?c.gy:Math.min(CAM.ref,c.y-CH);CAM.y=Math.abs(CAM.y-CAM.ref)>30?CAM.ref:damp(CAM.y,CAM.ref,9,dt);U.GY.value=CAM.y;
- if(CAM.dir)CAM.dir(dt,c);else{const v0=tall(),pc=clamp(c.sp/c.st.vmax,0,1.3),on=c.bst>.3;if(on&&!CAM.was)CAM.pn=.03;CAM.was=on;CAM.pn=Math.max(0,CAM.pn-dt*.08);CAM.pa+=(CAM.pn-CAM.pa)*Math.min(1,dt*7);CAM.big=damp(CAM.big,!c.nc&&c.y-c.gy>3.4?1:0,3,dt);
+ CAM.gr=damp(CAM.gr,G.mode==='run'&&G.phase==='grid'?1:0,2.3,dt);if(CAM.dir)CAM.dir(dt,c);else{const v0=tall(),pc=clamp(c.sp/c.st.vmax,0,1.3),on=c.bst>.3;if(on&&!CAM.was)CAM.pn=.03;CAM.was=on;CAM.pn=Math.max(0,CAM.pn-dt*.08);CAM.pa+=(CAM.pn-CAM.pa)*Math.min(1,dt*7);CAM.big=damp(CAM.big,!c.nc&&c.y-c.gy>3.4?1:0,3,dt);
   const hv=CAM.hv=v0*(1+.15*pc+.09*CAM.big)/(1+CAM.pa),hg=hv/KY,sm=Math.min(hv,hv*a),q=onScreen(c.aim),lean=sm*.08*Math.min(pc,1),ring=S.circ;
   /* a circuit runs every way, so there the view leads the same up, down and sideways */
   let wx=c.vx*(ring?.52:.38)+q[0]*lean,wz=c.vz*(ring?.52:.114)-q[1]*lean/KY;wx=clamp(wx,-sm*.3,sm*.3);wz=clamp(wz,-(ring?sm*.42:sm*.12)/KY,(ring?sm*.42:sm*.12)/KY);const k=Math.min(1,dt*3.2);CAM.lx+=(wx-CAM.lx)*k;CAM.lz+=(wz-CAM.lz)*k;CAM.x=c.x;CAM.z=c.z;
   const tr=clamp(c.turn,-2.5,2.5)*clamp(c.sp/(30*KMH),0,1)*(c.nc?1:0);CAM.tn+=(tr-CAM.tn)*Math.min(1,dt*4);CAM.rl+=(clamp(CAM.tn*.05,-.045,.045)-CAM.rl)*Math.min(1,dt*3);
-  const s=save.shake?G.shake*G.shake*1.5:0,t=G.rt,kx=Math.sin(t*61)*s,ky=Math.sin(t*53+2)*s;aimCam(CAM.x+CAM.lx+kx,CAM.y,CAM.z+CAM.lz+(ring?0:hg*.2)+ky,CAM.pit,CAM.d,hv,CAM.rl+Math.sin(t*47)*s*.012)}
+  const s=save.shake?G.shake*G.shake*1.5:0,t=G.rt,kx=Math.sin(t*61)*s,ky=Math.sin(t*53+2)*s;aimCam(CAM.x+CAM.lx+kx,CAM.y,CAM.z+CAM.lz+hg*CAM.down()+ky,CAM.pit,CAM.d,hv,CAM.rl+Math.sin(t*47)*s*.012)}
  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);U.W.value=(LINEW*Math.min(1.25,Math.max(.85,Math.min(VW,VH)/400)))*2*U.D.value*Math.tan(cam.fov*Math.PI/360)/VH;U.FR.value.set(U.D.value+62,U.D.value+130);VIEW.upd()}
 /* look at a point from the south: pit how steeply, d from how far, hv how many metres fit the picture's height there */
 function aimCam(x,y,z,pit,d,hv,roll){cam.fov=2*Math.atan(hv/2/d)*180/Math.PI;cam.position.set(x,y+Math.sin(pit)*d,z+Math.cos(pit)*d);cam.up.set(0,1,0);cam.lookAt(x,y,z);if(roll)cam.rotateZ(roll);U.D.value=d}
