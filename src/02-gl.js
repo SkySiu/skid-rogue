@@ -30,7 +30,7 @@ if(sn.w>.5){float a=sn.w<1.5?iP.x:sn.w<2.5?iP.y:sn.w<3.5?iP.z:-iP.z;vec3 o=sn.w<
 #ifdef PART
 /* sn.w: 5 front bumper, 6 wing, 7 shelf: there or not, one bit each in iB.w. 8 and 9 are the ears, turned about their root PV; how far, for both, is packed into iB.w */
 if(sn.w>7.5){float u=floor(iB.w/1000.),e=(sn.w<8.5?u:iB.w-u*1000.)*.01-2.,g=sn.w<8.5?1.:-1.,r=-g*(PV.w+abs(e)*.12),c=cos(r),s=sin(r);p=vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);c=cos(e);s=sin(e);p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z)+vec3(PV.x*g,PV.yz);n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}
-else if(sn.w>4.5&&mod(floor(iB.w/exp2(sn.w-5.)+.01),2.)<.5)p=vec3(0.,1e5,0.);
+else if(sn.w>4.5&&mod(floor(mod(iB.w,8.)/exp2(floor(sn.w-4.5))+.01),2.)<.5)p=vec3(0.,1e5,0.);
 #endif
 vec4 q=vec4(p,1.);vec3 w=vec3(dot(iM0,q),dot(iM1,q),dot(iM2,q));
 #ifdef SWAY
@@ -41,10 +41,25 @@ for(int i=0;i<8;i++){vec2 d=vec2(iM0.w,iM2.w)-CAR[i].xy;float l=length(d),k=smoo
 #endif
 dn=vec3(dot(iM0.xyz,n),dot(iM1.xyz,n),dot(iM2.xyz,n));return w;}
 `;
-const VS=VSH+`varying vec4 vC;varying vec3 vN,vW;varying float vF;void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;
+const VS=VSH+`varying vec4 vC;varying vec3 vN,vW;varying float vF;
+#ifdef PART
+varying vec3 vA,vB,vP,vM;varying float vK;
+#endif
+void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;
+#ifdef PART
+/* a pattern (see PATF): iB.w holds the loose parts, then the pattern, then its belt line. sn.w 4 is enamel that only takes paint when there is a pattern; a tofu car has a painted bumper too */
+{float u=floor(iB.w/8.+.01),i=mod(u,16.);if(i>.5&&s<.5&&(abs(sn.w-4.)<.5||i<1.5&&abs(sn.w-5.)<.5))s=1.;vK=s>.5&&s<2.5&&sn.w<6.5?i:0.;vA=iA.rgb*aCol.rgb;vB=iB.rgb*aCol.rgb;vP=position+vec3(0.,.62-floor(u/16.)*.01,0.);vM=normal;}
+#endif
 vC=vec4(s<.5?aCol.rgb:s<1.5?iA.rgb*aCol.rgb:s<2.5?iB.rgb*aCol.rgb:s<3.5?aCol.rgb:iB.rgb,s);vF=iA.a;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 /* flat paint in two tones: slot 3 and 4 are lamps, they ignore shade and night */
-const FS=`uniform vec3 L,SH,TN,FG;uniform vec2 FR;uniform float GY;varying vec4 vC;varying vec3 vN,vW;varying float vF;void main(){float d=dot(normalize(vN),L),e=fwidth(d)+.002;vec3 c=vC.rgb;
+const FS=`uniform vec3 L,SH,TN,FG;uniform vec2 FR;uniform float GY;varying vec4 vC;varying vec3 vN,vW;varying float vF;
+#ifdef PART
+varying vec3 vA,vB,vP,vM;varying float vK;
+${PATF}#endif
+void main(){float d=dot(normalize(vN),L),e=fwidth(d)+.002;vec3 c=vC.rgb;
+#ifdef PART
+vec3 g=fwidth(vP);if(vK>.5)c=mix(vA,vB,pat(floor(vK+.5),vP,vM,g));
+#endif
 if(vC.a<2.5)c*=mix(SH,vec3(1.),smoothstep(.26-e,.26+e,d))*TN;c*=mix(vec3(1.),vec3(.74,.77,.93),clamp((GY-vW.y-2.5)/15.,0.,1.));c=mix(c,vec3(1.),vF);c=mix(c,FG,smoothstep(FR.x,FR.y,distance(vW,cameraPosition)));gl_FragColor=vec4(c,1.);}`;
 /* The outline hull grows sideways on screen and only its depth is pushed back, so it shows at silhouettes and never pokes through neighbouring parts. */
 const OVS=VSH+`uniform float W,D,m,b;varying vec3 vW;void main(){vec3 w=wp(position,sn.xyz);vW=w;vec4 p=viewMatrix*vec4(w,1.);float l=length(sn.xyz);if(l>.01){vec3 n=normalize(mat3(viewMatrix)*dn);
@@ -91,7 +106,7 @@ uniform vec4 op;
 `;
  /* kinds: 0 paint, 1 ink, 2 shadow, 3 a number for the outline. v: 1 sways, 2 bends for cars, 4 has arms and legs, 8 has loose parts */
  const prog=(kind,v)=>{const id=kind*16+v;if(PG[id])return PG[id];const src=[()=>[VS,FS],()=>[OVS,OFS],()=>[SVS,'uniform vec3 SH;void main(){gl_FragColor=vec4(SH,1.);}'],()=>[VSH+'varying float i;void main(){vec3 w=wp(position,normal);i=iS.w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}','varying float i;void main(){gl_FragColor=vec4(1.,i/16.,0.,1.);}']][kind](),
-   vs=HEAD(1)+VIN+(v&4?'#define POSE\nlayout(location=10)in vec4 iP;\n':'')+(v&1?'#define SWAY SWAYK\n':'')+(v&2?'#define BEND BENDK\n':'')+(v&8?'#define PART\nuniform vec4 pv;\n#define PV pv\n':'')+S2(src[0]).replace(/attribute [^;]+;/g,''),fs=HEAD(0)+(kind===1?'uniform vec3 k;\n':'')+'out vec4 o_;\n#define gl_FragColor o_\n'+S2(src[1]),P=gl.createProgram();
+   vs=HEAD(1)+VIN+(v&4?'#define POSE\nlayout(location=10)in vec4 iP;\n':'')+(v&1?'#define SWAY SWAYK\n':'')+(v&2?'#define BEND BENDK\n':'')+(v&8?'#define PART\nuniform vec4 pv;\n#define PV pv\n':'')+S2(src[0]).replace(/attribute [^;]+;/g,''),fs=HEAD(0)+(v&8?'#define PART\n':'')+(kind===1?'uniform vec3 k;\n':'')+'out vec4 o_;\n#define gl_FragColor o_\n'+S2(src[1]),P=gl.createProgram();
   for(const [t,c] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const q=gl.createShader(t);gl.shaderSource(q,c);gl.compileShader(q);gl.attachShader(P,q)}gl.linkProgram(P);if(renderer.debug.checkShaderErrors&&!gl.getProgramParameter(P,gl.LINK_STATUS)&&!gl.isContextLost())throw new Error('shader '+id+': '+gl.getAttachedShaders(P).map(q=>gl.getShaderInfoLog(q)).join(' ')+gl.getProgramInfoLog(P));gl.uniformBlockBinding(P,gl.getUniformBlockIndex(P,'Z'),0);return PG[id]={P,op:gl.getUniformLocation(P,'op'),k:gl.getUniformLocation(P,'k'),pv:gl.getUniformLocation(P,'pv'),a:NaN,b:NaN,c:NaN,d:NaN,h:null}};
  /* a model, packed to half its size: where, which way, colour and slot, which way the ink grows */
  const pack=g=>{let q=GEO_.get(g);if(q)return q;const A=g.attributes,n=A.position.count,B=new ArrayBuffer(n*28),f=new Float32Array(B),i8=new Int8Array(B),u8=new Uint8Array(B),i16=new Int16Array(B),p=A.position.array,N=A.normal.array,c=A.aCol.array,o=A.sn.array,r=Math.round;

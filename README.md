@@ -21,7 +21,7 @@ bend. Behind another car you ride its slipstream. In rain, puddles form and spre
 
 **Your car:** there is one, and it stays. The first time you pick one of six, name it and give it a number. It keeps its
 scars, a star for every boss, a diary and, after each trip, one part that is welded on for good. Trust grows with every
-kilometre and makes room for more. At home you can pat it, hammer out its dents, tune it, repaint it, choose who drives
+kilometre and makes room for more. At home you can pat it, hammer out its dents, tune it, repaint it in one of ten patterns, choose who drives
 and which of its parts stay behind.
 
 **Weight:** every part weighs something. A heavy car pulls away and turns later, but hits harder and takes more. Leave a
@@ -36,6 +36,7 @@ always the same car that gets patched up. A trip you leave half way can be conti
 live at the address above within a minute or two.
 
 - Driving: `06-phys.js` is Drifting Tofu's car model, step for step. `SHEET` holds the car sheets in its own units.
+- Patterns: `01-1-pattern.js`. Add a name to `PATN` and a line to `PATF`, and it shows up in the garage.
 - Camera: `camera()` in `14-race.js`, Drifting Tofu's fixed view. In a jump the car may rise `RISE` metres in the picture,
   then the view goes with it, up and down.
 - The finish: `arrive()` in `14-race.js` parks everybody behind the line. Nobody is taken away, so places stay right.
