@@ -65,7 +65,8 @@ const SFX=(()=>{const P=(...a)=>AU.play(...a),one=(id,ms,f)=>{if(AU.once(id,ms))
   /* the second crate of parts */
   fizz(x,z){P('fizz',1,1,0,x,z)},slap(x,z){P('slap',1,1,0,x,z)},slurp(x,z){one('slu',60,()=>P('slurp',.8,1,0,x,z))},poof(x,z){P('poof',1,1,0,x,z)},boo(x,z){P('boo',1,1,0,x,z)},bun(){P('bun')},beat(n){P('beat',1,1,0,undefined,0,n%2)},pling(x,z){P('pling',1,1,0,x,z)},crunch(x,z){one('cru',60,()=>P('crunch',1,1,0,x,z))},buzz(x,z){P('bzz',1,1,0,x,z)},
   /* the helicopter, the toy track */
-  magnet(x,z){P('magnet',1,1,0,x,z)},dropoff(x,z){P('land0',.9,.9,0,x,z);P('boing',.7,.9,.02,x,z)},chop(x,z){const m=G.focus||G.me,v=VOL(x,z);if(v>.02)AU.hold('chop',.85*v,1,m?(x-m.x)/24:0)},railOn(x,z){one('rlo',90,()=>P('railon',1,1,0,x,z))},pad(x,z){one('pad',90,()=>P('padon',1,1,0,x,z))},
+  magnet(x,z){P('magnet',1,1,0,x,z)},dropoff(x,z){P('land0',.9,.9,0,x,z);P('boing',.7,.9,.02,x,z)},chop(x,z){const m=G.focus||G.me,v=VOL(x,z);if(v>.02)AU.hold('chop',.85*v,1,m?(x-m.x)/24:0)},railOn(x,z){one('rlo',90,()=>P('railon',1,1,0,x,z))},
+  /* machines in the road */belt(x,z){one('blt',90,()=>P('belt',1,1,0,x,z))},wind_up(x,z){one('wup',200,()=>P('windup',.8,1,0,x,z))},spring(x,z){one('spr',90,()=>P('spring',1,1,0,x,z))},
   /* parts and the people who use them */
   punch(){P('punch')},horn(){P('airhorn')},honk(x,z){one('hk',260,()=>P('honk',1,1,0,x,z))},saw(){AU.hold('saw',.9,1)},plop(){P('plop')},splat(x,z){one('sp',60,()=>P('splat',1,1,0,x,z))},ping(){P('ping')},whizz(){P('whizz')},cluck(){P('cluck')},zap(){P('zap')},pop(){P('pop')},bub(){P('bubble')},slip(x,z){one('slp',200,()=>P('slipout',1,1,0,x,z))},
   splash(v,x,z){one('spl',110,()=>P(v>.7?'splash':'drops',v>.7?1:.9,1,0,x,z))},

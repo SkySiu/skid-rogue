@@ -45,8 +45,8 @@ const VS=VSH+`uniform float SNO;varying vec4 vC;varying vec3 vN,vW;varying float
 #ifdef PART
 varying vec3 vA,vB,vP,vM,vQ;varying vec2 vD;varying float vK;
 #endif
-/* cars (iS.w) and smoke (iS.y) stay clean */
-void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;vS=SNO*step(iS.w,.5)*step(iS.y,4.);vF=iA.a;
+/* cars (iS.w), smoke (iS.y) and whatever says so (iB.w) stay clean */
+void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;vS=SNO*step(iS.w,.5)*step(iS.y,4.)*step(iB.w,.5);vF=iA.a;
 #ifdef PART
 /* a pattern (see PATF): iB.w holds the loose parts, then the pattern, then its belt line. sn.w 4 is enamel that only takes paint when there is a pattern; a tofu car has a painted bumper too */
 {float u=floor(iB.w/8.+.01),i=mod(u,16.);if(i>.5&&s<.5&&(abs(sn.w-4.)<.5||i<1.5&&abs(sn.w-5.)<.5))s=1.;vK=s>.5&&s<2.5&&sn.w<6.5?i:0.;vA=iA.rgb*aCol.rgb;vB=iB.rgb*aCol.rgb;vP=position+vec3(0.,.62-floor(u/16.)*.01,0.);vM=normal;}

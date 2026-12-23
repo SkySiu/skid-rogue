@@ -24,7 +24,12 @@ straight, and the co-driver calls it. Every ground has its own grip, its own spr
 some of it sticks to the car. Slides start later and last longer on snow and ice, and save up nitro faster. Some bodies
 were built for dirt, others were not. On a day of snow everything is covered, whatever the region.
 
-**Loops and corkscrews:** the blue arrows push you into them, and nobody falls off. Draw one full circle with your thumb
+**Machines in the road:** the blue belt with the white arrows runs your way. Drive onto it and it throws you forward. The
+green slab stands on one big coil: it ducks as you come, then hurls you nine metres up and 40 to 60 metres on, over
+whatever is in the way, and goes on wobbling behind you. The coins in the air show the way. Heavy cars fly lower, and a
+boss only squashes it.
+
+**Loops and corkscrews:** the belts in front push you into them, and nobody falls off. Draw one full circle with your thumb
 while you are up there: the ring round the stick shows how far you are, and a closed circle shoots you out at the end.
 
 **Off the road?** If you stay out for more than a moment, land in the water or get stuck, a yellow helicopter with a
@@ -59,7 +64,14 @@ live at the address above within a minute or two.
 - What roads are made of: `05-0-surf.js`. `SURF` holds grip, drag and so on for each ground, `GROUND` says what each region
   is paved with, `GCOL` the colours. Tracks and spray: `SPRAY` in `14-race.js`, `SKID` in `10-fx.js`. How they are painted:
   `ROADM` in `09-world.js`; keep `fwidth` out of its branches, or a phone computes all eight grounds for every dot.
-- Loops, corkscrews and the strips that push: `05-1-ride.js`. How many a stage gets: `sets()` and `plan()` in `18-run.js`.
+- Loops and corkscrews: `05-1-ride.js`. How many a stage gets: `sets()` and `plan()` in `18-run.js`.
+- The belt and the spring: `11-2-pads.js`. `BLT.v` is how much faster the belt makes you, `SPR.v` how hard the coil throws,
+  `SPR.n` and `SPR.r` how many turns it has and how thick the wire is. Where they stand: `springSpot()` there and
+  `dress()` in `08-stage.js`. How a car is led along the road in the air: `glideRoad()`.
+- Icons are drawn, not rendered: `16-2-pen.js` is the pen, in Walled City Brawl's manner. A drawing is a list of layers,
+  `[colour, path, kind]`, on a sheet 100 units wide. The parts: `16-3-parts2d.js`. The drivers: `16-4-faces2d.js`. Cars,
+  patterns and bosses: `16-5-cars2d.js`. Everything else, road signs too: `16-6-icons.js`. A new part needs an entry in
+  `PART2D` under its own name, or its card stays empty.
 - The helicopter: `11-1-lift.js`. When it comes: the end of `sim()` in `14-race.js`.
 - How good the rivals are: `14-0-form.js`. `reach()` is the least and the most each can do per stage, `par()` how good you
   have to be. What a form means on the road: `settle()` there and `drive()` in `06-phys.js`. No engine is ever touched.

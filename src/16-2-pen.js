@@ -1,0 +1,31 @@
+/* ---------- the pen: every small picture in this game is drawn by hand, on a sheet a hundred units wide ----------
+   A drawing is a pile of layers, [colour, path, kind, where], painted from the bottom up, the way Walled City Brawl does it: flat paint, one hard shade, one hard light, a thin line between the pieces and one fat line round the lot.
+   Kinds. None: a solid with an ink line. s: a small one, with a finer fat line. c: shade or light, kept inside the solid before it. n: a solid without a line. l: a fine ink line, lc: the same, kept inside. h: a heavy ink line. w: a coloured line with ink round it.
+   y: a coloured line without, yc: kept inside. A number behind a line says how thick. where: six numbers, see at() */
+const PEN=(()=>{
+ const cir=(r,x,y)=>{x=x===undefined?50:x;y=y===undefined?50:y;return`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`},ell=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0z`,
+  /* a star with n points, and a box with round corners */
+  spk=(n,R,r,x,y,o)=>{let d='';for(let i=0;i<n*2;i++){const q=i%2?r:R,a=(o||0)+i/n*Math.PI-HP;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1)}return d+'z'},
+  rr=(x,y,w,h,r)=>`M${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x+r}Q${x} ${y+h} ${x} ${y+h-r}V${y+r}Q${x} ${y} ${x+r} ${y}z`,
+  /* something soft: n round bumps on a ring of size R. k: 1 half circles, more: flatter */
+  blob=(n,R,k,x,y,o)=>{let d='';const r=(R*Math.sin(Math.PI/n)*k).toFixed(1);for(let i=0;i<=n;i++){const a=(o||0)+i/n*TAU,p=(x+Math.cos(a)*R).toFixed(1)+' '+(y+Math.sin(a)*R).toFixed(1);d+=i?`A${r} ${r} 0 0 1 ${p}`:'M'+p}return d+'z'},
+  mul=(A,B)=>A?B?[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]]:A:B,
+  /* a finished drawing somewhere else: moved to x y, s times as big, turned by r, f -1: mirrored */
+  at=(L,x,y,s,r,f)=>{s=s===undefined?1:s;f=f||1;const c=Math.cos(r||0)*s,n=Math.sin(r||0)*s,M=[c*f,n*f,-n,c,x,y];return L.map(l=>[l[0],l[1],l[2],mul(M,l[3])])},flip=L=>at(L,100,0,1,0,-1),both=L=>[...L,...flip(L)],/* laid onto a slanted face */by=(L,M)=>L.map(l=>[l[0],l[1],l[2],mul(M,l[3])]),
+  /* n turns of wire between two points, a to each side: first what lies behind, then what lies in front */
+  wire=(x0,y0,x1,y1,n,a,c,d,w)=>{const l=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/l,uy=(y1-y0)/l,p=(t,s)=>(x0+(x1-x0)*t-uy*a*s).toFixed(1)+' '+(y0+(y1-y0)*t+ux*a*s).toFixed(1),B=[],F=[];for(let i=0;i<n;i++){if(i)B.push('M'+p(i/n-.5/n,-1)+'L'+p(i/n,1));F.push('M'+p(i/n,1)+'L'+p((i+.5)/n,-1))}return[[d,B.join(''),'w'+w],[c,F.join(''),'w'+w]]},
+  INKS={RD:'#ff4757',RDS:'#bd2a3d',RDH:'#ffa0a9',YL:'#ffd23f',YLS:'#db981b',YLH:'#fff4bd',OR:'#ff9f43',ORS:'#d56a1d',ORH:'#ffd2a3',BL:'#3fb6ff',BLS:'#1f7fc4',BLH:'#c4ebff',GR:'#5fcf45',GRS:'#2f8f3a',GRH:'#c6f6b0',PK:'#ff8fb8',PKS:'#d2558a',PKH:'#ffd3e3',PU:'#a55eea',PUS:'#7038b4',PUH:'#dfc4ff',
+   WH:'#ffffff',LV:'#c9c3e4',CR:'#fff3d9',CRS:'#d9c199',ST:'#c3cde0',STS:'#8390ad',STH:'#f6f9ff',GM:'#76839f',GMS:'#4b5573',GMH:'#b0bcd4',DK:'#2f2748',DKS:'#191329',DKH:'#5c5284',BR:'#a3663c',BRS:'#714227',BRH:'#d7a06e',WO:'#d9954f',WOS:'#a3612b',WOH:'#f7ce98',NO:'rgba(20,10,40,.2)'};
+ /* paints it. x: a canvas where the sheet is already the right size, nib: how broad the pen is (1: as it should be; finer for things with many small pieces) */
+ const draw=(x,L,nib)=>{nib=nib||1;x.lineJoin=x.lineCap='round';const Q=L.filter(l=>l&&l[1]).map(l=>{const m=/^([a-z]*)([\d.]*)$/.exec(l[2]||''),M=l[3];return{c:l[0],p:new Path2D(l[1]),k:m[1],w:m[2]?+m[2]:0,M,s:M?Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2])):1}}),on=(q,f)=>{if(!q.M)return f();x.save();x.transform(...q.M);f();x.restore()},line=(q,w,c)=>on(q,()=>{x.lineWidth=w*nib/q.s;x.strokeStyle=c||BLK;x.stroke(q.p)}),W=(q,d)=>(q.w?q.w*q.s:d)/nib;
+  /* the fat line first, behind everything */for(const q of Q){if(!q.k)line(q,10);else if(q.k==='s')line(q,6.4);else if(q.k==='w')line(q,W(q,5)+6);else if(q.k==='h')line(q,W(q,6)+3)}
+  let base=null;const seal=()=>{if(base)line(base,3.2)},inside=f=>{if(!base)return f();x.save();if(base.M){/* clip in its own place, paint in ours */const M=base.M;x.transform(...M);x.clip(base.p);const d=M[0]*M[3]-M[1]*M[2];x.transform(M[3]/d,-M[1]/d,-M[2]/d,M[0]/d,(M[2]*M[5]-M[3]*M[4])/d,(M[1]*M[4]-M[0]*M[5])/d)}else x.clip(base.p);f();x.restore()},fill=q=>on(q,()=>{x.fillStyle=q.c;x.fill(q.p)});
+  for(const q of Q){const k=q.k;if(!k||k==='s'){seal();fill(q);base=q}else if(k==='c')inside(()=>fill(q));else if(k==='n'){seal();base=null;fill(q)}else if(k==='l'){seal();line(q,W(q,3))}else if(k==='lc')inside(()=>line(q,W(q,3)));else if(k==='h'){seal();base=null;line(q,W(q,6))}else if(k==='w'){seal();base=null;line(q,W(q,5)+3.4);line(q,W(q,5),q.c)}else if(k==='y'){seal();base=null;line(q,W(q,4),q.c)}else if(k==='yc')inside(()=>line(q,W(q,4),q.c))}
+  seal()};
+ /* two colours mixed, k of the second */const mix=(a,b,k)=>{const p=q=>[1,3,5].map(i=>parseInt(q.substr(i,2),16)),x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+ const sheet=s=>{const c=document.createElement('canvas');c.width=c.height=s;return c},
+  /* the drawing alone, on nothing */
+  pic=(L,s,nib)=>{const c=sheet(s||96),x=c.getContext('2d');x.scale(c.width/100,c.width/100);x.translate(4,4);x.scale(.92,.92);draw(x,L,nib);return c},
+  /* on a coloured tile, with rays behind it. k: how much of it the drawing fills, dy: how far down it sits, as_: how much wider than high */
+  tile=(L,bg,s,k,nib,dy,as_)=>{const c=sheet(s||112),x=c.getContext('2d');c.height=Math.round(c.width/(as_||1));x.scale(c.height/100,c.height/100);x.fillStyle=bg;x.fillRect(0,0,300,100);x.translate(50*(as_||1)-50,0);x.fillStyle='rgba(255,255,255,.13)';x.beginPath();for(let i=0;i<9;i++){const a=i/9*TAU-.26;x.moveTo(50,54);x.lineTo(50+Math.cos(a)*90,54+Math.sin(a)*90);x.lineTo(50+Math.cos(a+TAU/18)*90,54+Math.sin(a+TAU/18)*90);x.closePath()}x.fill();k=k||.8;x.translate(50-50*k,50-50*k+(dy||0));x.scale(k,k);draw(x,L,nib);return c};
+ return{cir,ell,spk,rr,blob,at,by,flip,both,wire,mix,INKS,draw,pic,tile,sheet}})();
