@@ -135,12 +135,13 @@ body>div{transition:opacity .16s}body.wipe>div{opacity:0!important;pointer-event
 @media(orientation:landscape){
  #cards{flex-direction:row;width:min(94vw,860px);justify-content:center}.card{flex:1;flex-direction:column;max-width:270px;text-align:center}.card .win{width:auto;height:clamp(76px,29vh,170px);margin:7px 7px 0}.card em{align-self:center}.card .tx{padding-bottom:12px;justify-content:flex-start}.card.shop .tx{padding-bottom:46px}.card .pr{right:auto;top:auto;bottom:9px;left:50%;transform:translateX(-50%)}
  #pkP{flex-direction:row}#pkI{width:min(48%,500px);border-top:0;border-left:6px solid #111;justify-content:center;padding:12px calc(15px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 15px;overflow:hidden}
- #note{top:calc(64px + env(safe-area-inset-top));left:68%}#hint{bottom:18px;left:240px;right:240px}#pos{text-align:right;margin-right:2vw}#tr{min-width:0}#tl .bar{width:min(20vw,230px)}
+ #note{top:calc(64px + env(safe-area-inset-top));left:68%}#note.lf{left:36%}#hint{bottom:18px;left:240px;right:240px}#pos{text-align:right;margin-right:2vw}#tr{min-width:0}#tl .bar{width:min(20vw,230px)}
 }
 @media(orientation:landscape) and (max-height:520px){
  #title{padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom))}#logo h1{font-size:72px}#logo .a{margin-right:14px}#logo br{display:none}#title .low{gap:9px}#play{font-size:28px;padding:8px 44px}.tip{font-size:13px}
  h2{font-size:26px}.panel{gap:9px}#pkI{gap:7px;padding-top:8px}#pkN b{font-size:23px}#pkD{font-size:12px}.ws canvas{width:24px;height:24px}.ws{padding:4px 2px;font-size:11px}#pkB .btn{font-size:19px;padding:6px 10px}.pk{width:min(46px,calc((100% - 42px)/7));border-width:3px;border-radius:11px}
  #mT{font-size:36px}#mB{font-size:16px;line-height:1.3}.card b{font-size:17px}.card span{font-size:12px}#cS{font-size:13px}#flair{top:26%}
 }
-@media(orientation:portrait) and (max-height:720px){#cards{gap:9px}.card .win{height:84px;width:104px;margin:6px 0 6px 6px}.card .tx{padding:7px 10px 6px}.panel{gap:9px}#cT{font-size:28px}#hint{bottom:calc(150px + env(safe-area-inset-bottom))}#note{top:calc(112px + env(safe-area-inset-top))}}
+/* held upright, the car and its nitro bar have the middle to themselves: the co-driver's signs hang on the side where the car is not */@media(orientation:portrait){#note{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));align-items:flex-end;transform:scale(.3);transform-origin:100% 40%}#note.on{transform:none}#note.lf{right:auto;left:calc(12px + env(safe-area-inset-left));align-items:flex-start;transform-origin:0 40%}}
+@media(orientation:portrait) and (max-height:720px){#cards{gap:9px}.card .win{height:84px;width:104px;margin:6px 0 6px 6px}.card .tx{padding:7px 10px 6px}.panel{gap:9px}#cT{font-size:28px}#hint{bottom:calc(150px + env(safe-area-inset-bottom))}#note{top:calc(100px + env(safe-area-inset-top))}#flair{top:34%}}
 @media(max-width:370px){.card .win{width:104px;height:92px}.card b{font-size:18px}.card span{font-size:12.5px}#pos{font-size:44px}#auto{font-size:12px;padding:0 5px}}
