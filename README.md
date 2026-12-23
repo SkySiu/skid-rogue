@@ -13,8 +13,9 @@ nose, so swing early, and swing wide to brake. There is no button: a slide saves
 the rev counter, and letting go fires it. When the bar is on fire, it is full. Gutters, jumps, rams and near misses save some up too. Keyboard: WASD or arrows point the
 nose, let go or press SPACE to fire, 1 to 4 pick a card. Gamepads work too. AUTO lets the car drive itself.
 
-**On the road:** drop your inside wheels into the gutter of a tight corner. It is a real channel: the wheels go down
-into it, the car tips over, its concrete holds you to the bend and whips you round. Point away to climb out. White
+**On the road:** steer at the gutter inside a tight corner. It is a real channel, and it works like the slot of a slot
+car: it takes hold of your inside wheels, leads you round as fast as you like while the tail swings where you point, and
+slings you out at the end. Point away to let go early. Go from one into the next, or pass somebody through one. White
 chevrons mean a jump: across the road it is a cliff everybody leaps, on a fork it is a short cut that skips a whole
 bend. Behind another car you ride its slipstream. In rain, puddles form and spread, and take most of your grip.
 
@@ -35,9 +36,13 @@ always the same car that gets patched up. A trip you leave half way can be conti
 live at the address above within a minute or two.
 
 - Driving: `06-phys.js` is Drifting Tofu's car model, step for step. `SHEET` holds the car sheets in its own units.
-- Camera: `camera()` in `14-race.js`, Drifting Tofu's fixed view.
+- Camera: `camera()` in `14-race.js`, Drifting Tofu's fixed view. In a jump the car may rise `RISE` metres in the picture,
+  then the view goes with it, up and down.
+- The finish: `arrive()` in `14-race.js` parks everybody behind the line. Nobody is taken away, so places stay right.
 - Roads, cliffs, short cuts, circuits, gutters: `05-track.js`. How many a stage gets: `sets()` in `18-run.js`. How deep
-  a gutter is: `GUTD` there; how hard it holds: `GWALL`, `GLIPF` and `GTURN` in `06-phys.js`.
+  a gutter is: `GUTD` there. How it catches, holds and slings: `slot()` in `06-phys.js` and the numbers `GMAG` to `GSLING`
+  at the top.
+- Parts on the car: `MNT` in `15-parts.js` says where each body carries what, `pile()` how the load is stowed on the shelf.
 - How far the body leans in a slide: `leanTick()` in `04-rig.js` and its call in `show()` in `14-race.js`.
 - Weight: `kg` of every part and `tune()` in `15-parts.js`, the six bodies in `BODY` in `16-foes.js`.
 - The car's face, scars, plates, trust and diary: `16-1-own.js`. The home screen: `18-1-home.js`.
@@ -46,7 +51,10 @@ live at the address above within a minute or two.
 - The 3-2-1: `17-1-count.js`. Solid letters in the race itself that drop onto the road behind you.
 - The line round the cars: `04-1-line.js`. It reads the depth of the picture, and phones only do that properly when asked
   for `highp`. A car's own line must never write depth where that car is, or it can swallow the whole car.
-- Sharpness: a slow phone draws fewer dots, a phone that got through a stage without a hitch more (`19-main.js`).
+- Keeping the phone cool: `frame()` in `19-main.js` draws 60 pictures a second at most and none behind a pause or a road
+  card. `DOTS` in `02-gl.js` is how many dots the race may have, whatever the screen. `RAW` there draws all the batches past
+  the 3D library, with a third of the work; adding `#lib` to the address draws them the library's way, to compare. A phone
+  that still struggles gets fewer dots or simpler shadows, depending on what holds it up.
 - Rain, picture and sound: `13-4-rain.js`, as in Walled City Brawl.
 - Sound: every effect is built from scratch in `13-1-synth.js`, one line each, and played through `13-2-sound.js`
   (`SXV` is how loud the road is). Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song

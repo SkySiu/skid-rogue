@@ -4,7 +4,7 @@
    the pieces slide over each other, and you see how thick they are.
    The rev counter leans over with speed, more on nitro, and pops towards you when the gear changes. The bar round it fills while you slide, in the colours of the stick, and burns when it is full. */
 const DASH=(()=>{
- const cv=$('ins');let HR=null;try{HR=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,stencil:false,powerPreference:'high-performance'})}catch(e){}
+ const cv=$('ins');let HR=null;try{HR=new THREE.WebGLRenderer({canvas:cv,alpha:true,/* the edges here are smoothed by sum, not by the chip: on a fine screen its help costs as much as the drawing and shows nowhere */antialias:(devicePixelRatio||1)<2,stencil:false});HR.debug.checkShaderErrors=renderer.debug.checkShaderErrors}catch(e){}
  const own=!!HR;if(own){HR.setClearColor(0,0);HR.autoClear=false}else{HR=renderer;cv.style.display='none'}
  const glv=c=>{const k=COL(c);return'vec3('+[k.r,k.g,k.b].map(v=>v.toFixed(4)).join(',')+')'},INKV=glv(BLK),V=(...a)=>({value:new THREE.Vector3(...a)}),F=v=>({value:v||0});
 
