@@ -1,12 +1,22 @@
-/* ---------- the people you can be ---------- */
+/* ---------- the six cars nobody wanted. You take one home, once, and it is yours for good ----------
+   kg and hp: how it left the factory. num: where its number goes [x,y,z,tilt,size], 1 for a panel that faces forward. ey: its headlamps [x,y,z,size,how flat] */
+const BODY={
+ hatch:{n:'LOAF',kg:780,hp:112,A:'#ff4757',B:'#ffffff',pip:[3,3,3],d:'Small and honest. Starts on the third try, every time',o:'Found behind a bakery with a loaf on the back seat',num:[0,1.23,.98,.09,.52],ey:[.6,.86,1.7,.2,1]},
+ coupe:{n:'WEDGE',kg:840,hp:94,A:'#f4f1ff',B:'#2b2440',pip:[5,4,2],d:'Quick, proud and always a little sideways',o:'Won in a card game. The other man looked relieved',num:[0,1.125,1.05,.06,.56],ey:[.58,1.07,1.72,.17,.62]},
+ buggy:{n:'HOPPER',kg:610,hp:98,A:'#ffc93c',B:'#ff4757',pip:[4,3,2],d:'Weighs nothing, fears nothing, leaks a bit',o:'Dug out of a sand dune with a spoon',num:[0,1.09,.92,.17,.46],ey:[.3,1.06,1.5,.15,1]},
+ pickup:{n:'BRUTE',kg:1240,hp:146,A:'#3fb6ff',B:'#ffd23f',pip:[2,2,5],d:'Slow to wake up. After that nobody pushes it around',o:'Pulled a barn down once. The barn started it',num:[0,1.465,1.18,.05,.6],ey:[.66,1,1.8,.2,1]},
+ tub:{n:'SPLASHER',kg:690,hp:104,A:'#ff9f43',B:'#36c5b4',pip:[3,4,3],d:'Somebody put wheels on a bathtub. It never looked back',o:'Rolled out of a flat on the third floor by itself',num:[0,.9,1.76,1,.4],ey:[.5,.88,1.73,.18,1]},
+ bin:{n:'DUMPSTER',kg:980,hp:124,A:'#36c5b4',B:'#ffd23f',pip:[2,3,4],d:'Smells. Loyal',o:'Followed the lorry home and would not leave',num:[0,.92,1.545,1,.44],ey:[.54,.9,1.57,.2,1]}
+};
+/* ---------- your crew: who sits at the wheel can change, the car does not. kg: they have to be carried too ---------- */
 const ROSTER={
- pug:{car:'hatch',A:'#ff4757',B:'#ffffff',cost:0,ab:'ZOOMIES',d:'Nitro lasts much longer',st:{hp:112,kt:1.4},pip:[3,3,3]},
- cat:{car:'coupe',A:'#ffffff',B:'#2b2440',cost:0,ab:'NINE LIVES',d:'Once per stage, walks away from a wreck',st:{hp:88,charge:1.25},pip:[4,5,2]},
- frog:{car:'buggy',A:'#ffc93c',B:'#ff4757',cost:120,ab:'BIG HOP',d:'A big nitro starts with a leap. Lands on people',st:{hp:96,eng:1.06,air:.86},pip:[4,3,2],nit(c,t){if(t>1&&c.nc>1){c.vy=Math.max(c.vy,0)+8.6;c.hop=1;SFX.boing();for(let i=0;i<8;i++)puff(c.x+rnd(-1,1),c.gy+.3,c.z+rnd(-1,1),rnd(.7,1.2),'#ffffff',.5,3)}}},
- bear:{car:'pickup',A:'#3fb6ff',B:'#ffd23f',cost:200,ab:'HEAVYWEIGHT',d:'Hard to move. Hits like a fridge',st:{hp:150,mass:1.55,ram:1.35},pip:[2,2,5]},
- duck:{car:'tub',A:'#ff9f43',B:'#36c5b4',cost:300,ab:'DUCKLINGS',d:'Water and ice hardly bother it. The kids collect coins',st:{hp:104,mag:3.2,wetok:1},pip:[3,4,3]},
- coon:{car:'bin',A:'#36c5b4',B:'#ffd23f',cost:420,ab:'SCAVENGER',d:'Wrecks pay double and sometimes drop repairs',st:{hp:122,scrap:2,mass:1.15},pip:[2,3,4]},
- bunny:{car:'hatch',A:'#ff7fb0',B:'#ffffff',cost:600,ab:'LUCKY FOOT',d:'One more card in every choice, and rarer ones',top:1.015,st:{hp:92,luck:1,eng:1.05},pip:[5,4,2]}
+ pug:{cost:0,kg:14,ab:'ZOOMIES',d:'Nitro lasts much longer',st:{kt:1.4}},
+ cat:{cost:0,kg:6,ab:'NINE LIVES',d:'Once per stage, walks away from a wreck',st:{charge:1.25}},
+ frog:{cost:120,kg:3,ab:'BIG HOP',d:'A big nitro starts with a leap. Lands on people',st:{eng:1.06,air:.86},nit(c,t){if(t>1&&c.nc>1){c.vy=Math.max(c.vy,0)+8.6;c.hop=1;SFX.boing();for(let i=0;i<8;i++)puff(c.x+rnd(-1,1),c.gy+.3,c.z+rnd(-1,1),rnd(.7,1.2),'#ffffff',.5,3)}}},
+ bear:{cost:200,kg:170,ab:'HEAVYWEIGHT',d:'Weighs as much as two engines. Hits like a fridge',tough:1.18,st:{ram:1.4}},
+ duck:{cost:300,kg:5,ab:'DUCKLINGS',d:'Water and ice hardly bother it. The kids collect coins',st:{mag:3.2,wetok:1}},
+ coon:{cost:420,kg:16,ab:'SCAVENGER',d:'Wrecks pay double and sometimes drop repairs',st:{scrap:2}},
+ bunny:{cost:600,kg:5,ab:'LUCKY FOOT',d:'One more card in every choice, and rarer ones',top:1.015,st:{luck:1,eng:1.05}}
 };
 const LIVERY=[['#ff4757','#ffffff'],['#f4f1ff','#2b2440'],['#ffc93c','#ff4757'],['#3fb6ff','#ffd23f'],['#ff9f43','#ffffff'],['#36c5b4','#ffd23f'],['#a55eea','#ffffff'],['#5fcf45','#2b2440'],['#ff7fb0','#ffffff'],['#3f7fd0','#ff9f43'],['#2f3a5c','#ff4757'],['#b8546b','#ffd23f']];
 const MOBS=['hatch','coupe','buggy','pickup','tub','bin'];
@@ -16,7 +26,7 @@ function newCast(me){const names=shuf(Object.keys(DRV).filter(k=>k!=='panda'&&k!
 /* number 0 is the best driver and the richest. All of them keep an eye on what you have bolted on. Says who bought what */
 function gearUp(){const C=G.cast,mine=gear(G.next||G.me),lvl=stageNo()-1,got=[];C.forEach((q,i)=>{const want=Math.round((mine*.62+lvl*.72+.45)*lerp(1.25,.6,i/8));let n=0;while(gear({parts:q.p})<want&&n++<8){const P=RIVP.filter(k=>(q.p[k]||0)<PARTS[k].max&&(PARTS[k].r<2||lvl>1)&&(PARTS[k].at!=='tow'||lvl>3)),w=k=>[1,.8,.3+lvl*.03][PARTS[k].r]*(q.p[k]?1.5:1);if(!P.length)break;let t=Math.random()*P.reduce((a,k)=>a+w(k),0),k=P[0];for(const z of P)if((t-=w(z))<=0){k=z;break}if(!q.p[k])q.o.push(k);q.p[k]=(q.p[k]||0)+1;got.push({q,k})}});return got}
 function field(S,n,lvl){const L=[],cast=G.mode==='demo'||!G.cast?newCast({drv:''}):G.cast,pickd=n<9?shuf(cast.slice(0,7)).slice(0,n).sort((a,b)=>cast.indexOf(a)-cast.indexOf(b)):cast;if(G.mode==='demo'){for(const q of cast)for(let j=0,m=rnd(1,5)|0;j<m;j++){const k=pick(RIVP);if(!q.p[k])q.o.push(k);q.p[k]=Math.min(3,(q.p[k]||0)+1)}}
- for(const q of pickd){const r=cast.indexOf(q)/8,c=new Car(q.k,q.d,q.A,q.B);c.parts=Object.assign({},q.p);c.order=q.o.slice();c.rank=r;c.base={hp:78+lvl*15,mass:q.k==='pickup'?1.35:q.k==='bin'?1.15:1};tune(c);c.hp=c.st.hp;c.ai=newAI({sk:clamp(lerp(.965,.85,r)+Math.min(12,lvl)*.005,.8,.99),wob:lerp(.08,.4,r),ag:lerp(.6,.25,r)+Math.min(.3,lvl*.03),dare:clamp(lerp(.5,.1,r)+lvl*.05,0,.8)});c.ch=rnd(0,.24);c.tg=lerp(58+lvl*4,-32,r)+rnd(-5,5);L.push(c)}return L}
+ for(const q of pickd){const r=cast.indexOf(q)/8,c=new Car(q.k,q.d,q.A,q.B);c.parts=Object.assign({},q.p);c.order=q.o.slice();c.rank=r;c.base={hp:78+lvl*15};tune(c);c.hp=c.st.hp;c.ai=newAI({sk:clamp(lerp(.965,.85,r)+Math.min(12,lvl)*.005,.8,.99),wob:lerp(.08,.4,r),ag:lerp(.6,.25,r)+Math.min(.3,lvl*.03),dare:clamp(lerp(.5,.1,r)+lvl*.05,0,.8)});c.ch=rnd(0,.24);c.tg=lerp(58+lvl*4,-32,r)+rnd(-5,5);L.push(c)}return L}
 /* police: no interest in racing, only in you */
 function newCop(s,d,o){const c=new Car('cop','panda','#ffffff','#2f3a5c');c.cop=1;c.parts={};c.order=[];/* the force upgrades too: bumpers, then blades and gloves */if(G.lvl>2){c.parts.plow=G.lvl>6?2:1;c.order.push('plow')}if(G.lvl>5&&chance(.6)){const k=pick(['saw','glove','fire']);c.parts[k]=1;c.order.push(k)}if(G.lvl>8&&chance(.5)){const k=pick(['gunner','tesla','rocket']);c.parts[k]=1;c.order.push(k)}c.base={hp:42+G.lvl*7};tune(c);c.hp=c.st.hp;c.v0=c.st.vmax;c.st.eng*=1.25;c.ai=newAI({sk:.95,wob:0,ag:1});c.brain=copBrain;c.t0=rnd(0,2);c.place(G.S,clamp(s,6,G.S.len-20),d,o&&o.h||0);const h=c.hd,v=o&&o.v||0;c.vx=Math.sin(h)*v;c.vz=Math.cos(h)*v;return c}
 function copBrain(c,S,dt){const m=G.me,gap=m.s-c.s,I=c.in;c.t0+=dt;c.st.vmax=clamp(m.sp+(gap>0?3+gap*.42:-3+gap*.2),9,gap>14?46:41);if(m.dead||G.phase!=='race'){c.st.vmax=16;drive(c,S,dt,G.cars);return}

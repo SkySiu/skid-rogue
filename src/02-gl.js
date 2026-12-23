@@ -44,13 +44,13 @@ if(vC.a<2.5)c*=mix(SH,vec3(1.),smoothstep(.26-e,.26+e,d))*TN;c*=mix(vec3(1.),vec
 const OVS=VSH+`uniform float W,D,m,b;varying vec3 vW;void main(){vec3 w=wp(position,sn.xyz);vW=w;vec4 p=viewMatrix*vec4(w,1.);float l=length(sn.xyz);if(l>.01){vec3 n=normalize(mat3(viewMatrix)*dn);
 p.xy+=n.xy/max(length(n.xy),.35)*W*m*mix(1.,l,.6)*clamp(-p.z/D,.8,1.3);}gl_Position=projectionMatrix*p;vec4 q=projectionMatrix*vec4(p.xy,p.z-b,1.);gl_Position.z=q.z/q.w*gl_Position.w;}`;
 const OFS=`uniform vec3 FG,k;uniform vec2 FR;varying vec3 vW;void main(){gl_FragColor=vec4(mix(k,FG,smoothstep(FR.x,FR.y,distance(vW,cameraPosition))),1.);}`;
-function haloMat(c){return mats['h'+c]||(mats['h'+c]=new THREE.ShaderMaterial({vertexShader:OVS,fragmentShader:OFS,side:THREE.BackSide,depthTest:false,depthWrite:false,uniforms:Object.assign(uni('T','W','D','FG','FR','CAR'),{m:{value:2.7},b:{value:0},k:{value:COL(c)}})}))}
 /* shadows are the model itself pressed flat on the ground; the stencil keeps overlaps one even tone */
 const SVS=VSH+`uniform vec2 SD;void main(){vec3 w=wp(position,normal);vec2 c=vec2(iM0.w,iM2.w);float g=iS.x+dot(iS.yz,w.xz-c),h=max(0.,w.y-g);vec2 q=w.xz+SD*h;gl_Position=projectionMatrix*viewMatrix*vec4(q.x,iS.x+dot(iS.yz,q-c)+.05,q.y,1.);}`;
 const mats={};
 const uni=(...k)=>{const o={};for(const n of k)o[n]=U[n];return o};
 function toonMat(d,ds){const k='t'+JSON.stringify(d||0)+(ds?1:0);return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,defines:d||{},side:ds?THREE.DoubleSide:THREE.FrontSide,extensions:{derivatives:true},uniforms:uni('T','L','SH','TN','FG','FR','CAR','GY')}))}
-function inkMat(d,m,b,c){const k='o'+JSON.stringify(d||0)+m+'_'+b+(c||'');return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:OVS,fragmentShader:OFS,defines:d||{},side:THREE.BackSide,uniforms:Object.assign(uni('T','W','D','FG','FR','CAR'),{m:{value:m},b:{value:b},k:{value:COL(c||BLK)}})}))}
+/* thin: this shape belongs to something that gets one thick line round the whole of it (SIL) */
+function inkMat(d,m,b,c,thin){const k='o'+JSON.stringify(d||0)+m+'_'+b+(c||'')+(thin?'t':'');if(mats[k])return mats[k];const q=mats[k]=new THREE.ShaderMaterial({vertexShader:OVS,fragmentShader:OFS,defines:d||{},side:THREE.BackSide,uniforms:Object.assign(uni('T','W','D','FG','FR','CAR'),{m:{value:thin?m*SIL.ink:m},b:{value:b},k:{value:COL(c||BLK)}})});q.full=m;return q}
 function shadeMat(d){const k='s'+JSON.stringify(d||0);return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:'uniform vec3 SH;void main(){gl_FragColor=vec4(SH,1.);}',defines:d||{},side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:uni('T','SD','SH','CAR'),
  blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilFuncMask:1,stencilWriteMask:1,stencilZPass:THREE.ReplaceStencilOp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))}
 
@@ -63,11 +63,11 @@ class Batch{
  constructor(geo,cap,o){o=o||{};const S=this.S=o.pose?28:24;this.cap=cap;this.n=0;this.a=new Float32Array(cap*S);const g=this.g=new THREE.InstancedBufferGeometry();g.index=geo.index;for(const k of ['position','normal','aCol','sn'])g.setAttribute(k,geo.attributes[k]);
   const ib=this.ib=new THREE.InstancedInterleavedBuffer(this.a,S,1);ib.setUsage(THREE.DynamicDrawUsage);['iM0','iM1','iM2','iA','iB','iS'].concat(o.pose?['iP']:[]).forEach((k,i)=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(ib,4,i*4)));g.instanceCount=0;
   const d={};if(o.pose)d.POSE=1;if(o.sway)d.SWAY=o.sway.toFixed(4);if(o.bend)d.BEND=o.bend.toFixed(3);const add=(m,r)=>{const q=new THREE.Mesh(g,m);q.frustumCulled=false;q.renderOrder=r;q.matrixAutoUpdate=false;(SC||scene).add(q);return q},ord=o.ord||0;
-  if(o.halo){/* only a band of colour, painted behind everything but the ground */this.o=add(haloMat(o.halo),8);this.f={};this.end();return}this.f=add(o.mat||toonMat(d,o.ds),10+ord);if(o.ink!==0)this.o=add(inkMat(d,o.ink||1,o.push===undefined?.12:o.push,o.inkc),20+ord);if(o.sh)this.s=add(shadeMat(d),30);this.end()}
+  this.f=add(o.mat||toonMat(d,o.ds),10+ord);if(o.ink!==0)this.o=add(inkMat(d,o.ink||1,o.push===undefined?.12:o.push,o.inkc,o.thin),20+ord);if(o.sh)this.s=add(shadeMat(d),30);this.end()}
  begin(){this.n=0}
  /* m: 3x4 matrix, A and B: [r,g,b], fl: white flash 0..1, gy gx gz: ground under it */
- add(m,A,B,fl,gy,gx,gz,x){if(this.n>=this.cap)return -1;const a=this.a,i=this.n++*this.S;a.set(m,i);A=A||WHT;B=B||WHT;a[i+12]=A[0];a[i+13]=A[1];a[i+14]=A[2];a[i+15]=fl||0;a[i+16]=B[0];a[i+17]=B[1];a[i+18]=B[2];a[i+19]=x||0;a[i+20]=gy||0;a[i+21]=gx||0;a[i+22]=gz||0;a[i+23]=0;return i}
- end(){const v=this.n>0;this.g.instanceCount=this.n;this.f.visible=v;if(this.o)this.o.visible=v;if(this.s)this.s.visible=v&&!(ECO&&this.cap>60);if(v){const r=this.ib.updateRange;r.offset=0;r.count=this.n*this.S;this.ib.needsUpdate=true}}
+ add(m,A,B,fl,gy,gx,gz,x){if(this.n>=this.cap)return -1;const a=this.a,i=this.n++*this.S;a.set(m,i);A=A||WHT;B=B||WHT;a[i+12]=A[0];a[i+13]=A[1];a[i+14]=A[2];a[i+15]=fl||0;a[i+16]=B[0];a[i+17]=B[1];a[i+18]=B[2];a[i+19]=x||0;a[i+20]=gy||0;a[i+21]=gx||0;a[i+22]=gz||0;a[i+23]=CID;if(CID)SIL.grow(m);return i}
+ end(){const v=this.n>0;this.g.instanceCount=this.n;this.f.visible=v;if(this.o)this.o.visible=v;if(this.m)this.m.visible=v;if(this.s)this.s.visible=v&&!(ECO&&this.cap>60);if(v){const r=this.ib.updateRange;r.offset=0;r.count=this.n*this.S;this.ib.needsUpdate=true}}
 }
 const rgbC={},rgb=c=>{if(typeof c!=='string')return c;let r=rgbC[c];if(!r){const k=COL(c);r=rgbC[c]=[k.r,k.g,k.b]}return r};
 const shade=(c,k)=>{const q=rgb(c);return[q[0]*k,q[1]*k,q[2]*k]},hexOf=c=>'#'+new THREE.Color(...rgb(c)).getHexString();

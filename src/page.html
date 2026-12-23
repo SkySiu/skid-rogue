@@ -22,14 +22,7 @@
 <canvas id="ov" class="full"></canvas>
 
 <div id="hud" class="hide">
-  <div id="prog"><i id="prF"></i><div id="prD"></div></div>
-  <div id="top">
-    <div id="tl"><div id="fb"></div><div class="bar"><i class="lag" id="hpL"></i><i class="val" id="hpV"></i><b id="hpT" class="ols"></b></div>
-      <div id="info" class="ols"><span id="sps"></span><span id="cn"></span><span id="lp" class="hide"></span></div>
-      <div id="tek"></div></div>
-    <div id="pos" class="ol"><b id="psN"></b><sup id="psS"></sup><small id="psC" class="ols"></small></div>
-    <div id="tr"><button class="sb" id="auto">AUTO</button><button class="sb ic" id="pause" aria-label="Pause"></button></div>
-  </div>
+  <div id="mid"><button class="sb ic" id="pause" aria-label="Pause"></button><button class="sb" id="auto">AUTO</button><span id="cn" class="ols"></span></div>
   <div id="boss" class="ols hide"><span id="bn"></span><div class="bar"><i class="lag" id="bL"></i><i class="val" id="bV"></i></div></div>
   <div id="note"><div id="ntI"></div><b id="ntT" class="ols"></b></div>
   <div id="flair" class="ol"><b id="flN"></b><small id="flX" class="ols"></small></div>
@@ -40,7 +33,7 @@
 
 <div id="title" class="panel">
   <button class="sb ic" id="fsT" aria-label="Full screen"></button>
-  <div id="logo"><div class="tag">SIDEWAYS IS FORWARDS</div><h1 class="ol"><span class="a">SKID</span><br><span class="b">ROGUE</span></h1></div>
+  <div id="logo"><div class="in"><div class="tag">SIDEWAYS IS FORWARDS</div><h1 class="ol"><span class="a" data-t="SKID">SKID</span><br><span class="b" data-t="ROGUE">ROGUE</span></h1></div></div>
   <div class="low">
     <div class="row"><button class="btn" id="play" disabled>LOADING</button></div>
     <div class="row ols hide" id="bestT"></div>
@@ -50,11 +43,9 @@
 </div>
 
 <div id="pkP" class="hide">
-  <div id="pkV"><h2 class="ol" id="pkT">CHOOSE YOUR DRIVER</h2><div id="pkC" class="ols"></div></div>
+  <div id="pkV"><h2 class="ol" id="pkT"></h2><div id="pkC" class="ols"></div></div>
   <div id="pkI" class="ui">
-    <div id="pkH"><div id="pkN"><b></b><i></i></div><div id="pkS"></div><div id="pkD"></div></div>
-    <div id="pkG"></div>
-    <div id="wsG"></div>
+    <div id="pkH"></div><div id="pkTabs"></div><div id="pkQ"></div>
     <div class="row" id="pkB"><button class="btn" id="pkX">BACK</button><button class="btn" id="pkGo">DRIVE</button></div>
   </div>
 </div>

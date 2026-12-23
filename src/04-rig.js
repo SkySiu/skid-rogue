@@ -1,8 +1,8 @@
 /* ---------- drawing a car: body, wheels on their springs, driver, ears, scarf ---------- */
 /* a set is one group of batches; the race has one, the garage and the card previews share another */
 class CarSet{
- constructor(n){this.n=n;this.b={};this.all=[]}
- get(k,geo,cap,o){let q=this.b[k];if(!q){const was=SC;SC=this.sc||null;q=this.b[k]=new Batch(geo(),cap,o);SC=was;this.all.push(q)}return q}
+ /* sil: every car in it gets one line round the whole shape */constructor(n,sil){this.n=n;this.b={};this.all=[];this.sil=sil}
+ get(k,geo,cap,o){let q=this.b[k];if(!q){const was=SC,one=this.sil&&o.ink!==0;SC=this.sc||null;q=this.b[k]=new Batch(geo(),cap,one?Object.assign({thin:1},o):o);SC=was;this.all.push(q);if(one)SIL.join(q)}return q}
  begin(){for(const q of this.all)q.n=0}
  end(){for(const q of this.all)q.end()}
 }
@@ -28,28 +28,28 @@ function lookTick(L,ax,az,dt){dt=Math.min(dt,.033);
  L.blink-=dt;if(L.blink<-.11)L.blink=rnd(1.4,4.5);if(L.ft>0&&(L.ft-=dt)<=0)L.face='o'}
 /* soft suspension. The body rolls onto its outside wheels as the tail steps out, swings past its mark and settles; flick the slide round and it rocks right over to the other side.
    roll: where it wants to lean (left side up is positive), pit: nose up (negative) under power, down when the slide brakes. Tofu's spring, a little looser */
-const RHZ=1.75*TAU,RDAMP=.3,PHZ=2.4*TAU,PDAMP=.42;
-function leanTick(L,roll,pit,dt){for(let n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;n--;){L.trv+=(RHZ*RHZ*(roll-L.tr)-2*RDAMP*RHZ*L.trv)*h;L.tr=clamp(L.tr+L.trv*h,-.5,.5);L.tpv+=(PHZ*PHZ*(pit-L.tp)-2*PDAMP*PHZ*L.tpv)*h;L.tp=clamp(L.tp+L.tpv*h,-.3,.2)}}
+const RDAMP=.3,PDAMP=.42;
+function leanTick(L,roll,pit,dt,w){const RHZ=1.75*TAU/Math.sqrt(w||1),PHZ=2.4*TAU/Math.sqrt(w||1);for(let n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;n--;){L.trv+=(RHZ*RHZ*(roll-L.tr)-2*RDAMP*RHZ*L.trv)*h;L.tr=clamp(L.tr+L.trv*h,-.5,.5);L.tpv+=(PHZ*PHZ*(pit-L.tp)-2*PDAMP*PHZ*L.tpv)*h;L.tp=clamp(L.tp+L.tpv*h,-.3,.2)}}
 /* a ribbon or a tail: points that follow their anchor and trail behind the wind */
 function chain(a,n,len,x,y,z,wx,wy,wz,stiff,dt){if(!a){a=[];for(let i=0;i<=n;i++)a.push([x,y,z-i*len,0,0,0])}const p0=a[0];if(Math.hypot(p0[0]-x,p0[1]-y,p0[2]-z)>5)for(const p of a){p[0]=x;p[1]=y;p[2]=z}p0[0]=x;p0[1]=y;p0[2]=z;const d=Math.exp(-9*dt);
  for(let i=1;i<=n;i++){const p=a[i],q=a[i-1];for(let k=0;k<3;k++){p[k+3]=(p[k+3]+[wx,wy,wz][k]*stiff*dt)*d;p[k]+=p[k+3]*dt}let ex=p[0]-q[0],ey=p[1]-q[1],ez=p[2]-q[2];const l=Math.hypot(ex,ey,ez)||1,k=len/l;const ox=p[0],oy=p[1],oz=p[2];p[0]=q[0]+ex*k;p[1]=q[1]+ey*k;p[2]=q[2]+ez*k;if(dt>0){p[3]+=(p[0]-ox)/dt*.12;p[4]+=(p[1]-oy)/dt*.12;p[5]+=(p[2]-oz)/dt*.12}}return a}
 
 /* c: k model, drv driver, A B paints, x y z q, L look, w wheels [{c travel, s steer, r spin}], gy gx gz ground, off {bf,sp} parts lost, own parts */
-function drawCar(S,c,dt){const D=CARS[c.k],V=DRV[c.drv],L=c.L,W=D.wh,A=c.A,B=c.B,f=L.fl,g=c.gy||0,gx=c.gx||0,gz=c.gz||0,n=S.n,G=L.grow;
+function drawCar(S,c,dt){const D=CARS[c.k],V=DRV[c.drv],L=c.L,W=D.wh,A=c.A,B=c.B,f=L.fl,g=c.gy||0,gx=c.gx||0,gz=c.gz||0,n=S.n,G=L.grow,/* your own car is made with more care */hi=S.hi||(c.me&&!ECO?1:0),K=hi&&!S.hi?'+':'';
  const q=L.sq,wb=Math.sin(U.T.value*38+c.x)*L.wob*.012;mQ(_b,c.x,c.y,c.z,c.q);if(G!==1){mE(_l,0,(G-1)*CH,0,0,0,0,G);mMul(_c,_b,_l);_b.set(_c)}
  /* part of the lean lifts the inside wheels: the whole car tips over the outside pair */if(Math.abs(L.tr)>.01){const k=L.tr*.3,px=k>0?-W.x:W.x,e=Math.cos(k),v=Math.sin(k);mE(_l,px-e*px-v*CH,-CH-v*px+e*CH,0,0,0,k);mMul(_c,_b,_l);_b.set(_c)}
- mE(_l,0,q*.3+wb+Math.abs(L.tr)*.3,0,L.tp,0,L.tr*.78,1-q*.45,1+q,1-q*.3);mMul(_c,_b,_l);
- S.get('b'+c.k,()=>carGeo(c.k,'b',S.hi),n,{sh:1,push:.2}).add(_c,A,B,f,g,gx,gz);
- if(!c.off||!c.off.bf)S.get('f'+c.k,()=>carGeo(c.k,'bf',S.hi),n,{sh:1}).add(_c,A,B,f,g,gx,gz);if(!c.off||!c.off.sp)S.get('s'+c.k,()=>carGeo(c.k,'sp',S.hi),n,{sh:1}).add(_c,A,B,f,g,gx,gz);
- const wh=S.get('wheel',()=>G1(S.hi?'wheel':'wheelL',()=>lite(!S.hi,wheelG)),n*4+8,{sh:1,push:.1}),fat=1+(c.fat||0)*.16;
+ mE(_l,0,q*.3+wb+Math.abs(L.tr)*.3-(c.sag||0),0,L.tp,0,L.tr*.78,1-q*.45,1+q,1-q*.3);mMul(_c,_b,_l);
+ S.get(K+'b'+c.k,()=>carGeo(c.k,'b',hi),n,{sh:1,push:.2}).add(_c,A,B,f,g,gx,gz);
+ if(!c.off||!c.off.bf)S.get(K+'f'+c.k,()=>carGeo(c.k,'bf',hi),n,{sh:1}).add(_c,A,B,f,g,gx,gz);if(!c.off||!c.off.sp)S.get(K+'s'+c.k,()=>carGeo(c.k,'sp',hi),n,{sh:1}).add(_c,A,B,f,g,gx,gz);
+ const wh=S.get(K+'wheel',()=>G1(hi?'wheel':'wheelL',()=>lite(!hi,wheelG)),n*4+8,{sh:1,push:.1}),fat=1+(c.fat||0)*.16;
  for(let i=0;i<4;i++){const w=c.w[i],front=i<2,r=(front?W.r:W.rb||W.r)*(1+(c.fat||0)*.05),wd=(front?W.w:W.wb||W.w)*fat;if(w.off)continue;mE(_l,(i%2?-1:1)*(W.x+(fat-1)*.14),(front?W.r:W.rb||W.r)-CH-w.c,front?W.f:W.b,w.r,w.s+(L.wob?Math.sin(U.T.value*30+i*2)*L.wob*.05:0),0,wd,r,r);mMul(_t,_b,_l);wh.add(_t,A,B,f,g,gx,gz)}
  if(D.cop){const t=(U.T.value*5+c.x)%2<1,on=[[1,.2,.28],[.2,.45,1]],dk=[.22,.16,.3];for(let i=0;i<2;i++){mE(_l,0,1.74-CH,-.9,0,0,0);mMul(_t,_c,_l);S.get('lb'+i,()=>LBARG[i],n,{}).add(_t,A,(i?!t:t)?on[i]:dk,f)}}
  if(c.empty)return;
  /* driver */
  const s=D.seat,hs=.98+(c.big||0);mE(_l,s[0],s[1]+.3-CH+q*.25,s[2],L.hp*.5,L.hy*.25,L.hr*.5);mMul(_t,_c,_l);const sB=rgb(c.shirt||V.s);S.get('bust',()=>BUSTG,n,{sh:1}).add(_t,A,sB,f,g,gx,gz);
  mE(_l,s[0]-L.hr*.16,s[1]+.42-CH+q*.5+Math.abs(L.hy)*.02,s[2]+L.hp*.14,L.hp,L.hy,L.hr,hs*(1-q*.3),hs*(1+q*.6),hs);mMul(_h,_c,_l);
- S.get('h'+c.drv,()=>headGeo(c.drv,'h',S.hi),n,{sh:1,push:.16}).add(_h,A,sB,f,g,gx,gz);
- const E=V.ear,eb=S.get('e'+c.drv,()=>headGeo(c.drv,'e',S.hi),n*2,{sh:1,push:.08});for(let i=0;i<2;i++){const m=i?-1:1;mE(_l,E[0]*m,E[1],E[2],L.ear[i],0,-m*(E[3]+Math.abs(L.ear[i])*.12)+L.hrv*.03);mMul(_t,_h,_l);eb.add(_t,A,sB,f,g,gx,gz)}
+ S.get(K+'h'+c.drv,()=>headGeo(c.drv,'h',hi),n,{sh:1,push:.16}).add(_h,A,sB,f,g,gx,gz);
+ const E=V.ear,eb=S.get(K+'e'+c.drv,()=>headGeo(c.drv,'e',hi),n*2,{sh:1,push:.08});for(let i=0;i<2;i++){const m=i?-1:1;mE(_l,E[0]*m,E[1],E[2],L.ear[i],0,-m*(E[3]+Math.abs(L.ear[i])*.12)+L.hrv*.03);mMul(_t,_h,_l);eb.add(_t,A,sB,f,g,gx,gz)}
  if(V.eye){const e=V.eye,k=L.ft>0?L.face:L.blink<0?'g':'o',b=S.get('y'+k,()=>EYES[k],n*2,{ink:0});for(const m of [1,-1]){mE(_l,e[0]*m,e[1],e[2],0,0,0);mMul(_t,_h,_l);b.add(_t,0,0,f)}}
  /* scarf in the driver's colour, tail if there is one: both blow behind */
  if(dt!==undefined){const p=mPt(_c,s[0],s[1]+.34-CH,s[2]-.26),v=[(c.vx||0),(c.vy||0),(c.vz||0)],bk=[-_c[2],-_c[6],-_c[10]],t=U.T.value*11+c.x,fl=Math.min(1,L.spd/10);L.sc=chain(L.sc,3,.3,p[0],p[1],p[2],-v[0]*3+bk[0]*30+Math.sin(t)*46*fl,-20-v[1]*2+34*fl+Math.sin(t*1.3)*26*fl,-v[2]*3+bk[2]*30+Math.cos(t)*46*fl,1,dt);

@@ -17,8 +17,8 @@ const h2=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Mat
 const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return lerp(lerp(h2(i,j),h2(i+1,j),u),lerp(h2(i,j+1),h2(i+1,j+1),u),v)};
 
 /* ---------- what is kept between visits ---------- */
-const save={coins:0,best:0,runs:0,wins:0,driver:'pug',own:{pug:1,cat:1},gar:{},shake:1,mute:0,music:1,cam:0,seen:{},top:0};
-try{const s=JSON.parse(localStorage.getItem('skidrogue')||'{}');for(const k in s)save[k]=s[k]}catch(e){}
+const save={coins:0,best:0,runs:0,wins:0,driver:'pug',own:{pug:1,cat:1},gar:{},car:null,shake:1,mute:0,music:1,cam:0,seen:{},top:0};
+try{const s=JSON.parse(localStorage.getItem('skidrogue')||'{}');for(const k in s)save[k]=s[k];/* a trip from before the one car: nothing to go back to */if(save.run&&save.run.v!==4)save.run=null}catch(e){}
 const store=()=>{try{localStorage.setItem('skidrogue',JSON.stringify(save))}catch(e){}};
 
 /* ---------- 3x4 matrices, kept as three rows: [x axis, y axis, z axis, position] read across ---------- */

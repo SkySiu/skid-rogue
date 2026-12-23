@@ -138,7 +138,7 @@ const VOX={
  sax:{w:['sawtooth','square'],d:[0,4],x:[.6,.3],lp:4.4,en:.8,pk:[950,6],br:.05,vb:16,vr:5.2,at:.035,gl:.06,v:.28}};
 
 /* ---------- the conductor ---------- */
-/* how loud the band is next to the road */const MUV=.5;
+/* how loud the band is next to the road */const MUV=.4;
 const MU={bk:{},raw:[],step:0,next:0,id:'',want:'',act:0,heat:0,cool:0,rep:0,lead:{},pc:{},SR:32000,
  make(){const B=BAND(this.SR),Q=[];this.N={};for(const n of B.names)this.N[n]=B.K[n][0];const ask=forge(BAND,q=>this.raw.push(q));for(let r=0;r<6;r++)for(const n of B.names)if(r<this.N[n].length)Q.push([n,r,B.HALF.includes(n)?this.SR/2:this.SR]);this.left=Q.length;ask(Q)},
  wire(c,out){const G1=v=>{const g=c.createGain();g.gain.value=v;return g};this.c=c;const f=this.f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=16000;f.Q.value=.3;this.g=G1(1);f.connect(this.g);this.v=G1(save.music?MUV:0);this.g.connect(this.v);this.v.connect(out);

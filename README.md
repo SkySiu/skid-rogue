@@ -9,8 +9,8 @@ or use the Chrome menu, "Add to Home screen", to open it full screen like an app
 Once it has been played online it also opens offline.
 
 **Playing:** one thumb. Point where the nose should go on the screen; the car drives itself. Its path bends towards the
-nose, so swing early, and swing wide to brake. There is no button: a slide saves up nitro, shown in the bar over the
-car, and letting go fires it. Gutters, jumps, rams and near misses save some up too. Keyboard: WASD or arrows point the
+nose, so swing early, and swing wide to brake. There is no button: a slide saves up nitro, shown in the ring round
+the rev gauge, and letting go fires it. When the ring is on fire, it is full. Gutters, jumps, rams and near misses save some up too. Keyboard: WASD or arrows point the
 nose, let go or press SPACE to fire, 1 to 4 pick a card. Gamepads work too. AUTO lets the car drive itself.
 
 **On the road:** drop your inside wheels into the gutter of a tight corner. It is a real channel: the wheels go down
@@ -18,11 +18,18 @@ into it, the car tips over, its concrete holds you to the bend and whips you rou
 chevrons mean a jump: across the road it is a cliff everybody leaps, on a fork it is a short cut that skips a whole
 bend. Behind another car you ride its slipstream. In rain, puddles form and spread, and take most of your grip.
 
-**A run:** three regions, each with three stages and a boss. Stages are rallies, grudge matches, police getaways and
-CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 25 parts, and so do the
-same nine rivals, who watch how much you have. Finish too low or get wrecked and you lose a spare car; with none left
-the run is over. Coins go to the garage, which has seven drivers and four upgrades. A run you leave half way can be
-continued.
+**Your car:** there is one, and it stays. The first time you pick one of six, name it and give it a number. It keeps its
+scars, a star for every boss, a diary and, after each trip, one part that is welded on for good. Trust grows with every
+kilometre and makes room for more. At home you can pat it, hammer out its dents, tune it, repaint it, choose who drives
+and which of its parts stay behind.
+
+**Weight:** every part weighs something. A heavy car pulls away and turns later, but hits harder and takes more. Leave a
+part at home, take one off at a pit stop, or drill holes in everything.
+
+**A trip:** three regions, each with three stages and a boss. Stages are rallies, grudge matches, police getaways and
+CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 26 parts, and so do the
+same nine rivals, who watch how much you have. You start with three hearts. A wreck or a missed cut costs one, and it is
+always the same car that gets patched up. A trip you leave half way can be continued.
 
 **Changing it:** the code is in `src/`, joined by `node build.mjs` into the one `index.html`. Every push to `main` goes
 live at the address above within a minute or two.
@@ -32,6 +39,11 @@ live at the address above within a minute or two.
 - Roads, cliffs, short cuts, circuits, gutters: `05-track.js`. How many a stage gets: `sets()` in `18-run.js`. How deep
   a gutter is: `GUTD` there; how hard it holds: `GWALL`, `GLIPF` and `GTURN` in `06-phys.js`.
 - How far the body leans in a slide: `leanTick()` in `04-rig.js` and its call in `show()` in `14-race.js`.
+- Weight: `kg` of every part and `tune()` in `15-parts.js`, the six bodies in `BODY` in `16-foes.js`.
+- The car's face, scars, plates, trust and diary: `16-1-own.js`. The home screen: `18-1-home.js`.
+- The gauge, the globe and the 3-2-1: `17-0-dash.js`. Every piece is a flat drawing at its own depth.
+- The line round the cars: `04-1-line.js`.
+- Rain, picture and sound: `13-4-rain.js`, as in Walled City Brawl.
 - Sound: every effect is built from scratch in `13-1-synth.js`, one line each, and played through `13-2-sound.js`
   (`SXV` is how loud the road is). Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song
   has four acts that follow how far you are through the race.
@@ -41,6 +53,6 @@ live at the address above within a minute or two.
 Adding `#dev` to the address gives a `DEV` object in the console, for example `DEV.go('boss','coast',1,3)` or
 `DEV.go('laps','meadow',1,1,'rain')`.
 
-The look and the outline drawing come from Walled City Brawl. The driving, camera and gutters come from Drifting Tofu
+The look, the outline drawing and the rain come from Walled City Brawl. The driving, camera and gutters come from Drifting Tofu
 in Roguelike Everything. Lettering: Lilita One by Juan Montoreano, SIL Open Font License 1.1
 (LICENSE-lilita-one-font.txt). 3D library: three.js r128, MIT licence.
