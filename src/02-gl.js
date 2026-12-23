@@ -7,7 +7,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,3,420);scene.
 /* shared by every material: change it here and the whole picture follows */
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),COL=c=>new THREE.Color(c);
 /* the light comes over the viewer's left shoulder. GY: how high the ground under the action is */
-const U={T:{value:0},GY:{value:0},L:{value:V3(-.45,.82,.46).normalize()},SH:{value:COL('#a89ed1')},TN:{value:COL('#ffffff')},FG:{value:COL('#8fc9d8')},FR:{value:new THREE.Vector2(90,170)},W:{value:.1},D:{value:40},
+const U={T:{value:0},GY:{value:0},L:{value:V3(-.45,.82,.46).normalize()},SH:{value:COL('#a89ed1')},TN:{value:COL('#ffffff')},FG:{value:COL('#8fc9d8')},FR:{value:new THREE.Vector2(90,170)},W:{value:.1},D:{value:40},/* snow lies on everything that stands about */SNO:{value:0},
  SD:{value:new THREE.Vector2()},CAR:{value:Array.from({length:8},()=>new THREE.Vector4(0,-999,0,0))}};
 /* shadows fall away from the light along the ground */
 {const l=U.L.value;U.SD.value.set(-l.x/l.y,-l.z/l.y)}
@@ -41,25 +41,31 @@ for(int i=0;i<8;i++){vec2 d=vec2(iM0.w,iM2.w)-CAR[i].xy;float l=length(d),k=smoo
 #endif
 dn=vec3(dot(iM0.xyz,n),dot(iM1.xyz,n),dot(iM2.xyz,n));return w;}
 `;
-const VS=VSH+`varying vec4 vC;varying vec3 vN,vW;varying float vF;
+const VS=VSH+`uniform float SNO;varying vec4 vC;varying vec3 vN,vW;varying float vF,vS;
 #ifdef PART
-varying vec3 vA,vB,vP,vM;varying float vK;
+varying vec3 vA,vB,vP,vM,vQ;varying vec2 vD;varying float vK;
 #endif
-void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;
+/* cars (iS.w) and smoke (iS.y) stay clean */
+void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;vS=SNO*step(iS.w,.5)*step(iS.y,4.);vF=iA.a;
 #ifdef PART
 /* a pattern (see PATF): iB.w holds the loose parts, then the pattern, then its belt line. sn.w 4 is enamel that only takes paint when there is a pattern; a tofu car has a painted bumper too */
 {float u=floor(iB.w/8.+.01),i=mod(u,16.);if(i>.5&&s<.5&&(abs(sn.w-4.)<.5||i<1.5&&abs(sn.w-5.)<.5))s=1.;vK=s>.5&&s<2.5&&sn.w<6.5?i:0.;vA=iA.rgb*aCol.rgb;vB=iB.rgb*aCol.rgb;vP=position+vec3(0.,.62-floor(u/16.)*.01,0.);vM=normal;}
+/* what sticks to the car comes along with the flash: mud and snow, eight steps each */{float k=floor(iA.a*.5+.001);vF=iA.a-2.*k;vD=vec2(mod(k,8.),floor(k/8.+.01))/7.;vQ=position;}
 #endif
-vC=vec4(s<.5?aCol.rgb:s<1.5?iA.rgb*aCol.rgb:s<2.5?iB.rgb*aCol.rgb:s<3.5?aCol.rgb:iB.rgb,s);vF=iA.a;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+vC=vec4(s<.5?aCol.rgb:s<1.5?iA.rgb*aCol.rgb:s<2.5?iB.rgb*aCol.rgb:s<3.5?aCol.rgb:iB.rgb,s);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 /* flat paint in two tones: slot 3 and 4 are lamps, they ignore shade and night */
-const FS=`uniform vec3 L,SH,TN,FG;uniform vec2 FR;uniform float GY;varying vec4 vC;varying vec3 vN,vW;varying float vF;
+const FS=`uniform vec3 L,SH,TN,FG;uniform vec2 FR;uniform float GY;varying vec4 vC;varying vec3 vN,vW;varying float vF,vS;
 #ifdef PART
-varying vec3 vA,vB,vP,vM;varying float vK;
+varying vec3 vA,vB,vP,vM,vQ;varying vec2 vD;varying float vK;
 ${PATF}#endif
-void main(){float d=dot(normalize(vN),L),e=fwidth(d)+.002;vec3 c=vC.rgb;
+void main(){vec3 N=normalize(vN);float d=dot(N,L),e=fwidth(d)+.002;vec3 c=vC.rgb;
 #ifdef PART
 vec3 g=fwidth(vP);if(vK>.5)c=mix(vA,vB,pat(floor(vK+.5),vP,vM,g));
+if(vC.a<2.5&&vD.x+vD.y>.05){float n=sin(vQ.x*5.1+vQ.z*3.2)*sin(vQ.y*6.7+vQ.x*2.1+1.)+.6*sin(vQ.z*7.3+vQ.y*4.)*sin(vQ.x*8.1-vQ.z*2.),h=vQ.y+.62,q=(g.x+g.y+g.z)*.8+.004;
+/* mud climbs up from the wheels, in splashes */if(vD.x>.05){float k=vD.x*1.02+.12+n*.2-h;k=max(k,(vD.x*1.5+.1-h)*step(.62,n)*2.);c=mix(c,mix(vec3(.46,.32,.22),vec3(.36,.24,.17),step(.18,n)),smoothstep(-q,q,k));}
+/* snow settles from above */if(vD.y>.05)c=mix(c,vec3(.955,.975,1.),smoothstep(.57,.63,N.y-(1.-vD.y)*.46+n*.09));}
 #endif
+if(vS>0.&&vC.a<2.5)c=mix(c,vec3(.95,.97,1.),smoothstep(.55,.61,N.y)*vS);
 if(vC.a<2.5)c*=mix(SH,vec3(1.),smoothstep(.26-e,.26+e,d))*TN;c*=mix(vec3(1.),vec3(.74,.77,.93),clamp((GY-vW.y-2.5)/15.,0.,1.));c=mix(c,vec3(1.),vF);c=mix(c,FG,smoothstep(FR.x,FR.y,distance(vW,cameraPosition)));gl_FragColor=vec4(c,1.);}`;
 /* The outline hull grows sideways on screen and only its depth is pushed back, so it shows at silhouettes and never pokes through neighbouring parts. */
 const OVS=VSH+`uniform float W,D,m,b;varying vec3 vW;void main(){vec3 w=wp(position,sn.xyz);vW=w;vec4 p=viewMatrix*vec4(w,1.);float l=length(sn.xyz);if(l>.01){vec3 n=normalize(mat3(viewMatrix)*dn);
@@ -69,7 +75,7 @@ const OFS=`uniform vec3 FG,k;uniform vec2 FR;varying vec3 vW;void main(){gl_Frag
 const SVS=VSH+`uniform vec2 SD;void main(){vec3 w=wp(position,normal);vec2 c=vec2(iM0.w,iM2.w);float g=iS.x+dot(iS.yz,w.xz-c),h=max(0.,w.y-g);vec2 q=w.xz+SD*h;gl_Position=projectionMatrix*viewMatrix*vec4(q.x,iS.x+dot(iS.yz,q-c)+.05,q.y,1.);}`;
 const mats={};
 const uni=(...k)=>{const o={};for(const n of k)o[n]=U[n];return o};
-function toonMat(d,ds){const k='t'+JSON.stringify(d||0)+(ds?1:0);return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,defines:d||{},side:ds?THREE.DoubleSide:THREE.FrontSide,extensions:{derivatives:true},uniforms:uni('T','L','SH','TN','FG','FR','CAR','GY')}))}
+function toonMat(d,ds){const k='t'+JSON.stringify(d||0)+(ds?1:0);return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,defines:d||{},side:ds?THREE.DoubleSide:THREE.FrontSide,extensions:{derivatives:true},uniforms:uni('T','L','SH','TN','FG','FR','CAR','GY','SNO')}))}
 /* thin: this shape belongs to something that gets one thick line round the whole of it (SIL) */
 function inkMat(d,m,b,c,thin){const k='o'+JSON.stringify(d||0)+m+'_'+b+(c||'')+(thin?'t':'');if(mats[k])return mats[k];const q=mats[k]=new THREE.ShaderMaterial({vertexShader:OVS,fragmentShader:OFS,defines:d||{},side:THREE.BackSide,uniforms:Object.assign(uni('T','W','D','FG','FR','CAR'),{m:{value:thin?m*SIL.ink:m},b:{value:b},k:{value:COL(c||BLK)}})});q.full=m;q.depthWrite=b>0;return q}
 function shadeMat(d){const k='s'+JSON.stringify(d||0);return mats[k]||(mats[k]=new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:'uniform vec3 SH;void main(){gl_FragColor=vec4(SH,1.);}',defines:d||{},side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:uni('T','SD','SH','CAR'),
@@ -95,6 +101,7 @@ layout(std140) uniform Z{mat4 projectionMatrix,viewMatrix;vec4 z0,z1,z2,z3,z4,z5
 #define SD z5.zw
 #define W z6.x
 #define D z6.y
+#define SNO z6.z
 `,VIN=`layout(location=0)in vec3 position;layout(location=1)in vec3 normal;layout(location=2)in vec4 cl;layout(location=3)in vec4 s0;layout(location=4)in vec4 iM0;layout(location=5)in vec4 iM1;layout(location=6)in vec4 iM2;layout(location=7)in vec4 iA;layout(location=8)in vec4 iB;layout(location=9)in vec4 iS;
 uniform vec4 op;
 #define aCol vec4(cl.xyz*(cl.w*255.>7.5?2.:1.),mod(cl.w*255.+.5,8.)-.5)
@@ -115,7 +122,7 @@ uniform vec4 op;
  /* what one batch needs from the chip: its model and a place for its copies */
  const own=(b,geo)=>{const keep=gl.getParameter(gl.VERTEX_ARRAY_BINDING),q=pack(geo),va=gl.createVertexArray(),bf=gl.createBuffer(),at=(i,n,t,z,s,o,d)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,z,s,o);if(d)gl.vertexAttribDivisor(i,1)};gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,q.vb);at(0,3,gl.FLOAT,false,28,0);at(1,3,gl.BYTE,true,28,12);at(2,4,gl.UNSIGNED_BYTE,true,28,16);at(3,4,gl.SHORT,true,28,20);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,q.ib);gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,b.a.byteLength,gl.DYNAMIC_DRAW);for(let i=0;i<b.S/4;i++)at(4+i,4,gl.FLOAT,false,b.S*4,i*16,1);gl.bindVertexArray(keep);b.va=va;b.bf=bf;b.mod=q};
  /* the facts every program shares. Six blocks take turns, so that the chip never has to wait for one it is still reading */
- const facts=()=>{fresh=0;if(!ubo)ubo=Array.from({length:6},()=>{const q=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,q);gl.bufferData(gl.UNIFORM_BUFFER,F.byteLength,gl.DYNAMIC_DRAW);return q});F.set(cm.projectionMatrix.elements,0);F.set(cm.matrixWorldInverse.elements,16);const e=cm.matrixWorld.elements,l=U.L.value,c=(o,q,w)=>{F[o]=q.r;F[o+1]=q.g;F[o+2]=q.b;F[o+3]=w||0};F[32]=e[12];F[33]=e[13];F[34]=e[14];F[35]=U.T.value;F[36]=l.x;F[37]=l.y;F[38]=l.z;F[39]=U.GY.value;c(40,U.SH.value);c(44,U.TN.value);c(48,U.FG.value);F[52]=U.FR.value.x;F[53]=U.FR.value.y;F[54]=U.SD.value.x;F[55]=U.SD.value.y;F[56]=U.W.value;F[57]=U.D.value;U.CAR.value.forEach((v,i)=>{F[60+i*4]=v.x;F[61+i*4]=v.y;F[62+i*4]=v.z;F[63+i*4]=v.w});
+ const facts=()=>{fresh=0;if(!ubo)ubo=Array.from({length:6},()=>{const q=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,q);gl.bufferData(gl.UNIFORM_BUFFER,F.byteLength,gl.DYNAMIC_DRAW);return q});F.set(cm.projectionMatrix.elements,0);F.set(cm.matrixWorldInverse.elements,16);const e=cm.matrixWorld.elements,l=U.L.value,c=(o,q,w)=>{F[o]=q.r;F[o+1]=q.g;F[o+2]=q.b;F[o+3]=w||0};F[32]=e[12];F[33]=e[13];F[34]=e[14];F[35]=U.T.value;F[36]=l.x;F[37]=l.y;F[38]=l.z;F[39]=U.GY.value;c(40,U.SH.value);c(44,U.TN.value);c(48,U.FG.value);F[52]=U.FR.value.x;F[53]=U.FR.value.y;F[54]=U.SD.value.x;F[55]=U.SD.value.y;F[56]=U.W.value;F[57]=U.D.value;F[58]=U.SNO.value;U.CAR.value.forEach((v,i)=>{F[60+i*4]=v.x;F[61+i*4]=v.y;F[62+i*4]=v.z;F[63+i*4]=v.w});
   const q=ubo[un=(un+1)%6];gl.bindBuffer(gl.UNIFORM_BUFFER,q);gl.bufferSubData(gl.UNIFORM_BUFFER,0,F);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,q)};
  const draw=L=>{if(fresh)facts();let mt=null,pg=null;const I=renderer.info.render;for(const q of L){const b=q.b;if(!b.n||!q.visible||ECO&&(q.fine||q.k===2&&b.cap>60))continue;if(q.mat!==mt)st.setMaterial(mt=q.mat);const p=q.p||(q.p=prog(q.k,b.v));if(p!==pg){st.useProgram(p.P);pg=p}if(b.dirty){b.dirty=0;gl.bindBuffer(gl.ARRAY_BUFFER,b.bf);gl.bufferSubData(gl.ARRAY_BUFFER,0,b.a,0,b.n*b.S)}gl.bindVertexArray(b.va);
    if(p.op){const m=q.thin?q.m*SIL.thin:q.m;if(p.a!==m||p.b!==q.push||p.c!==b.sw||p.d!==b.bn)gl.uniform4f(p.op,p.a=m,p.b=q.push,p.c=b.sw,p.d=b.bn)}if(p.k&&p.h!==q.c){p.h=q.c;gl.uniform3f(p.k,q.c[0],q.c[1],q.c[2])}if(p.pv&&p.e!==b.pv){p.e=b.pv;gl.uniform4f(p.pv,b.pv[0],b.pv[1],b.pv[2],b.pv[3])}

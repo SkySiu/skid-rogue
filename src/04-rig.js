@@ -18,6 +18,7 @@ const hatGeo=(k,hi)=>G1((hi?'d':'dL')+k+'he',()=>lite(!hi,()=>merge([DRV[k].h(),
 /* what every car's shadow looks like: a body, wheels, a head with ears */
 const SHADG=()=>merge([P(bend(bx(2.1,.94,3.46,3,1,3),(x,y,z)=>[x*(Math.abs(z)>1.6?.86:1),y,z*(Math.abs(x)>1?.93:1)]),INK,0,.73-CH,0),P(bx(1.6,.4,1.2),INK,0,1.38-CH,-.1),...[[.86,1.08],[-.86,1.08],[.86,-1.08],[-.86,-1.08]].map(q=>P(bx(.42,.7,.8),INK,q[0],.4-CH,q[1])),P(sp(.52,8,6),INK,0,1.88-CH,-.24),two(s=>P(sp(.18,6,5),INK,s*.38,2.34-CH,-.26)),P(bx(1.72,.16,.46),INK,0,1.6-CH,-1.56)]);
 const headGeo=(k,p,hi)=>G1((hi?'d':'dL')+k+p,()=>lite(!hi,()=>merge(DRV[k][p]())));
+const SHADESG=merge([two(s=>[P(rb(.36,.22,.1,.06),BLK,s*.21,0,0),P(bend(bx(.05,.14,.02),(x,y,z)=>[x+y*.5,y,z]),'#8fd8ff',s*.21+.05,.01,.055,0,0,0,0),P(rb(.05,.05,.36,.02),BLK,s*.42,.04,-.16)]),P(rb(.14,.06,.07,.02),BLK,0,.05,0)]),/* a strip of cloth that follows the shape of a head: a tube without lids, squared off */BANDG=merge([P(bend(new THREE.CylinderGeometry(1,1,.15,30,1,true),(x,y,z)=>{const e=1/Math.pow(Math.pow(Math.abs(x)/.5,4.4)+Math.pow(Math.abs(z)/.442,4.4),1/4.4)*(y>0?.955:1.02);return[x*e,y,z*e]}),'#ff4757',0,0,0,0,0,0,0),P(rb(.17,.17,.1,.05),'#d8323f',0,0,-.45)]),BANDT=merge([P(rb(.13,.05,.5,.02),'#ff4757',0,-.03,-.24)]);
 const _b=M34(),_c=M34(),_l=M34(),_h=M34(),_t=M34(),_u=M34();
 /* something flat lying on tilted ground: a is which way it is turned, g the tilt */
 const lie=(o,x,y,z,a,g,s)=>{const c=Math.cos(a),n=Math.sin(a);return mE(o,x,y,z,-Math.atan(g[0]*n+g[1]*c),a,Math.atan(g[0]*c-g[1]*n),s)};
@@ -26,7 +27,7 @@ function mSeg(o,ax,ay,az,bx,by,bz,sx,sy,sz){let x=ax-bx,y=ay-by,z=az-bz;const l=
  o[0]=rx*sx;o[1]=ux*sy;o[2]=x*sz;o[3]=ax;o[4]=0;o[5]=uy*sy;o[6]=y*sz;o[7]=ay;o[8]=rz*sx;o[9]=uz*sy;o[10]=z*sz;o[11]=az;return o}
 
 /* everything about a car that only the eye cares about. The race fills in what it knows, the rest keeps itself alive */
-const newLook=()=>({sq:0,sqv:0,tp:0,tpv:0,tr:0,trv:0,hy:0,hp:0,hr:0,hpv:0,hrv:0,hty:0,ear:[0,0],earv:[0,0],blink:rnd(1,4),face:'o',ft:0,fl:0,wob:0,sc:null,tail:null,bounce:0,yaw0:0,spd:0,grow:1});
+const newLook=()=>({sq:0,sqv:0,tp:0,tpv:0,tr:0,trv:0,hy:0,hp:0,hr:0,hpv:0,hrv:0,hty:0,ear:[0,0],earv:[0,0],blink:rnd(1,4),face:'o',ft:0,fl:0,wob:0,sc:null,tail:null,bounce:0,yaw0:0,spd:0,grow:1,shk:0,cs:0,csv:0});
 /* springs: head and ears lean against acceleration (ax sideways, az forward), the body squashes */
 function lookTick(L,ax,az,dt){dt=Math.min(dt,.033);
  L.sqv+=(-L.sq*320-L.sqv*17)*dt;L.sq=clamp(L.sq+L.sqv*dt,-.45,.4);
@@ -43,13 +44,13 @@ function chain(a,n,len,x,y,z,wx,wy,wz,stiff,dt){if(!a){a=[];for(let i=0;i<=n;i++
 
 /* c: k model, drv driver, A B paints, x y z q, L look, w wheels [{c travel, s steer, r spin}], gy gx gz ground, off {bf,sp} parts lost, own parts */
 function drawCar(S,c,dt){const D=CARS[c.k],V=DRV[c.drv],L=c.L,W=D.wh,A=c.A,B=c.B,f=L.fl,g=c.gy||0,gx=c.gx||0,gz=c.gz||0,n=S.n,G=L.grow,/* your own car is made with more care */hi=S.hi||(c.me&&!ECO?1:0),K=hi&&!S.hi?'+':'';
- const q=L.sq,wb=Math.sin(U.T.value*38+c.x)*L.wob*.012;mQ(_b,c.x,c.y,c.z,c.q);if(G!==1){mE(_l,0,(G-1)*CH,0,0,0,0,G);mMul(_c,_b,_l);_b.set(_c)}
+ const q=L.sq,/* a rough road rattles through everything */sk=L.shk||0,wb=Math.sin(U.T.value*38+c.x)*L.wob*.012+(sk?Math.sin(U.T.value*67+c.sp*.3)*sk*.02:0),/* what sticks to it */dirt=c.mud||c.snw?2*(Math.round((c.mud||0)*7)+8*Math.round((c.snw||0)*7)):0;mQ(_b,c.x,c.y,c.z,c.q);if(G!==1){mE(_l,0,(G-1)*CH,0,0,0,0,G);mMul(_c,_b,_l);_b.set(_c)}
  /* part of the lean lifts the inside wheels: the whole car tips over the outside pair */if(Math.abs(L.tr)>.01){const k=L.tr*.3,px=k>0?-W.x:W.x,e=Math.cos(k),v=Math.sin(k);mE(_l,px-e*px-v*CH,-CH-v*px+e*CH,0,0,0,k);mMul(_c,_b,_l);_b.set(_c)}
  mE(_l,0,q*.3+wb+Math.abs(L.tr)*.3-(c.sag||0),0,L.tp,0,L.tr*.78,1-q*.45,1+q,1-q*.3);mMul(_c,_b,_l);
- const load=c.deck&&c.deck.length&&MNT[c.k],lost=c.off||0;/* something to carry? Then the wing makes way for a shelf. A plough takes the place of the bumper */S.get(K+'b'+c.k,()=>bodyGeo(c.k,hi),n,{sh:1,push:.2,part:1}).add(_c,A,B,f,g,gx,gz,(lost.bf||c.parts&&c.parts.plow?0:1)+(load?4:lost.sp?0:2)+patOf(c));
+ const load=c.deck&&c.deck.length&&MNT[c.k],lost=c.off||0;/* something to carry? Then the wing makes way for a shelf. A plough takes the place of the bumper */S.get(K+'b'+c.k,()=>bodyGeo(c.k,hi),n,{sh:1,push:.2,part:1}).add(_c,A,B,Math.min(f,.98)+dirt,g,gx,gz,(lost.bf||c.parts&&c.parts.plow?0:1)+(load?4:lost.sp?0:2)+patOf(c));
  if(S.sil){const M=CARS[c.k],w=(M.wh.x+.07)/.93,l=(M.nose-M.rear)/3.44;mE(_l,0,0,0,0,0,0,w,1,l);mMul(_t,_c,_l);const b=S.get('shad',SHADG,40,{ink:0,sh:1,hid:1});b.add(_t,A,B,0,g,gx,gz);if(load&&c.pile){/* and a box for the load */const h=.35+c.pile.h*.5;mE(_l,0,load.shelf[0]-CH+c.pile.h*.45-.1,load.shelf[1]+.24,0,0,0,.8,h,.24);mMul(_t,_c,_l);b.add(_t,A,B,0,g,gx,gz)}}
  const wh=S.get(K+'wheel',()=>G1(hi?'wheel':'wheelL',()=>lite(!hi,wheelG)),n*4+8,{sh:1,push:.1}),fat=1+(c.fat||0)*.16;
- for(let i=0;i<4;i++){const w=c.w[i],front=i<2,r=(front?W.r:W.rb||W.r)*(1+(c.fat||0)*.05),wd=(front?W.w:W.wb||W.w)*fat;if(w.off)continue;mE(_l,(i%2?-1:1)*(W.x+(fat-1)*.14),(front?W.r:W.rb||W.r)-CH-w.c,front?W.f:W.b,w.r,w.s+(L.wob?Math.sin(U.T.value*30+i*2)*L.wob*.05:0),0,wd,r,r);mMul(_t,_b,_l);wh.add(_t,A,B,f,g,gx,gz)}
+ for(let i=0;i<4;i++){const w=c.w[i],front=i<2,r=(front?W.r:W.rb||W.r)*(1+(c.fat||0)*.05),wd=(front?W.w:W.wb||W.w)*fat;if(w.off)continue;mE(_l,(i%2?-1:1)*(W.x+(fat-1)*.14),(front?W.r:W.rb||W.r)-CH-w.c+(sk?Math.max(0,Math.sin(U.T.value*71+i*2.1))*sk*.05:0),front?W.f:W.b,w.r,w.s+(L.wob?Math.sin(U.T.value*30+i*2)*L.wob*.05:0),0,wd,r,r);mMul(_t,_b,_l);wh.add(_t,A,B,f,g,gx,gz)}
  if(D.cop){const t=(U.T.value*5+c.x)%2<1,on=[[1,.2,.28],[.2,.45,1]],dk=[.22,.16,.3];for(let i=0;i<2;i++){mE(_l,0,1.74-CH,-.9,0,0,0);mMul(_t,_c,_l);S.get('lb'+i,()=>LBARG[i],n,{}).add(_t,A,(i?!t:t)?on[i]:dk,f)}}
  if(c.empty)return;
  /* driver */
@@ -57,6 +58,7 @@ function drawCar(S,c,dt){const D=CARS[c.k],V=DRV[c.drv],L=c.L,W=D.wh,A=c.A,B=c.B
  mE(_l,s[0]-L.hr*.16,s[1]+.42-CH+q*.5+Math.abs(L.hy)*.02,s[2]+L.hp*.14,L.hp,L.hy,L.hr,hs*(1-q*.3),hs*(1+q*.6),hs);mMul(_h,_c,_l);
  const E=V.ear,er=i=>Math.round((clamp(L.ear[i],-1.9,1.9)+2)*100);S.get(K+'hd'+c.drv,()=>hatGeo(c.drv,hi),n,{sh:1,push:.16,part:1,pv:E}).add(_h,A,sB,f,g,gx,gz,er(0)*1000+er(1));
  if(V.eye){const e=V.eye,k=L.ft>0?L.face:L.blink<0?'g':'o',b=S.get('y'+k,()=>EYES[k],n*2,{ink:0});for(const m of [1,-1]){mE(_l,e[0]*m,e[1],e[2],0,0,0);mMul(_t,_h,_l);b.add(_t,0,0,f)}}
+ /* how he drives today can be seen: 1 sunglasses, no hurry at all, 2 a headband, now he means it */if(c.cool){L.csv=(L.csv||0)+((1-L.cs)*240-(L.csv||0)*14)*Math.min(.033,dt||0);L.cs=clamp(L.cs+L.csv*Math.min(.033,dt||0),0,1.4);const e=V.eye||[.2,.52,.46],k=Math.max(.01,L.cs);if(c.cool===1){mE(_l,0,e[1]+.02+(1-k)*.5,e[2]+.07,-(1-k)*1.2,0,0,k);mMul(_t,_h,_l);S.get('shades',()=>SHADESG,n,{push:.06}).add(_t,0,0,f,g,gx,gz)}else{const y=V.eye?.665:.5;mE(_l,0,y,0,0,0,0,k);mMul(_t,_h,_l);S.get('band',()=>BANDG,n,{push:.06}).add(_t,0,0,f,g,gx,gz);for(const m of [1,-1]){mE(_l,m*.07,y,-.45,.5+Math.sin(U.T.value*13+m)*.35,m*.35+Math.sin(U.T.value*11+m*2)*.3,0,k);mMul(_t,_h,_l);S.get('bandt',()=>BANDT,n*2,{push:.05}).add(_t,0,0,f,g,gx,gz)}}}
  /* scarf in the driver's colour, tail if there is one: both blow behind */
  if(dt!==undefined){const p=mPt(_c,s[0],s[1]+.34-CH,s[2]-.26),v=[(c.vx||0),(c.vy||0),(c.vz||0)],bk=[-_c[2],-_c[6],-_c[10]],t=U.T.value*11+c.x,fl=Math.min(1,L.spd/10);L.sc=chain(L.sc,3,.3,p[0],p[1],p[2],-v[0]*3+bk[0]*30+Math.sin(t)*46*fl,-20-v[1]*2+34*fl+Math.sin(t*1.3)*26*fl,-v[2]*3+bk[2]*30+Math.cos(t)*46*fl,1,dt);
   if(V.tail){const o=load?[-.98,D.tl[1]-.1,load.shelf[1]]:D.tl,e=mPt(_c,o[0],o[1]+.1-CH,o[2]);L.tail=chain(L.tail,4,.3,e[0],e[1],e[2],bk[0]*70-v[0]*1.5+Math.sin(t*.5)*50,95,bk[2]*70-v[2]*1.5+Math.cos(t*.5)*50,1,dt)}}

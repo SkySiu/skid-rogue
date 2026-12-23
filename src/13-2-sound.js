@@ -62,6 +62,10 @@ const SFX=(()=>{const P=(...a)=>AU.play(...a),one=(id,ms,f)=>{if(AU.once(id,ms))
   tier(t){P('tier',.8+.12*t,1,0,undefined,0,t-1)},nitro(t){P('nit'+t);P('bov',.35+.15*t,1.1-.08*t)},burnt(){P('pops',.8)},shift(b){P('shift',.8);if(b)P('bov',.42,1.15,.02)},lift(){P('pops',.5,1.08)},
   /* the ditch */
   ditch(){P('dropin')},sling(q){P('sling',.6+.4*q,1.08-.12*q)},clunk(v,x,z){one('clk',70,()=>P('clunk',Math.min(1.15,.35+v*.1),1,0,x,z))},
+  /* the second crate of parts */
+  fizz(x,z){P('fizz',1,1,0,x,z)},slap(x,z){P('slap',1,1,0,x,z)},slurp(x,z){one('slu',60,()=>P('slurp',.8,1,0,x,z))},poof(x,z){P('poof',1,1,0,x,z)},boo(x,z){P('boo',1,1,0,x,z)},bun(){P('bun')},beat(n){P('beat',1,1,0,undefined,0,n%2)},pling(x,z){P('pling',1,1,0,x,z)},crunch(x,z){one('cru',60,()=>P('crunch',1,1,0,x,z))},buzz(x,z){P('bzz',1,1,0,x,z)},
+  /* the helicopter, the toy track */
+  magnet(x,z){P('magnet',1,1,0,x,z)},dropoff(x,z){P('land0',.9,.9,0,x,z);P('boing',.7,.9,.02,x,z)},chop(x,z){const m=G.focus||G.me,v=VOL(x,z);if(v>.02)AU.hold('chop',.85*v,1,m?(x-m.x)/24:0)},railOn(x,z){one('rlo',90,()=>P('railon',1,1,0,x,z))},pad(x,z){one('pad',90,()=>P('padon',1,1,0,x,z))},
   /* parts and the people who use them */
   punch(){P('punch')},horn(){P('airhorn')},honk(x,z){one('hk',260,()=>P('honk',1,1,0,x,z))},saw(){AU.hold('saw',.9,1)},plop(){P('plop')},splat(x,z){one('sp',60,()=>P('splat',1,1,0,x,z))},ping(){P('ping')},whizz(){P('whizz')},cluck(){P('cluck')},zap(){P('zap')},pop(){P('pop')},bub(){P('bubble')},slip(x,z){one('slp',200,()=>P('slipout',1,1,0,x,z))},
   splash(v,x,z){one('spl',110,()=>P(v>.7?'splash':'drops',v>.7?1:.9,1,0,x,z))},
@@ -83,11 +87,11 @@ function revs(c,dt){const E=c.gb||(c.gb={g:0,r:1000,sh:0}),top=c.v0||c.st.vmax,v
 /* ---------- everything that goes on for as long as it goes on ---------- */
 function carSound(dt){if(!AU.ctx||AU.ctx.state!=='running')return;const S=WL.S,c=G.me,run=G.mode==='run',on=run&&!G.paused&&!G.lock&&(G.phase==='race'||G.phase==='grid'||G.phase==='fin');AU.ts=G.slow>0&&on?lerp(.6,1,clamp(G.ts,0,1)):1;AU.mot=AU.mot||[new Motor(),new Motor(),new Motor()];
  if(S){AU.room(S.o.biome);const q=run?on?1:.5:.7;if(!S.B.rain)AU.hold('a_'+S.o.biome,.7*q,1,undefined,1)}
- if(!on||!c)return;const sp=c.sp,v=clamp(sp/36,0,1.2),K=S.B.kind,wet=S.B.rain,gr=c.nc>1,H=AU;
+ if(!on||!c)return;const sp=c.sp,v=clamp(sp/36,0,1.2),wet=S.B.rain,gr=c.nc>1&&!c.rd,H=AU;
  if(!c.dead){const up=c.up,E=c.gb||(c.gb={g:0,r:1000,sh:0});if(up){const b=chance(.75);SFX.shift(b);if(!b&&chance(.6))SFX.lift()}/* the throttle breathes with the slide */const op=E.sh>0?.12:c.airT>.12?.75:clamp(.55+.45*v-.3*Math.max(0,c.sk-.75)+.4*c.bst,.2,1.1);AU.mot[0].run(MOTOR[c.k]||'na4',E.r,op,(.26+.14*op+.1*c.bst)*(c.hp/c.st.hp<.3?1+.2*Math.sin(G.rt*31):1),0);
   /* tyres: a soft roar while they slide, a song only when it is really sideways; every surface has its own */
-  if(gr){const s=c.sk,g=c.gut,dirt=c.surf>1,q=1-.6*g;if(dirt){const n=S.B.snow?'snow':K===1||S.o.biome==='coast'?'gravel':'grass';AU.hold(n,(.3+.4*s)*Math.min(1,sp/9),.8+.35*v)}else if(K===1){AU.hold('gravel',(.16*Math.min(1,sp/10)+.8*s)*q,.82+.3*v)}else if(K===2){AU.hold('snow',(.2*Math.min(1,sp/10)+.8*s)*q,.84+.3*v)}else{AU.hold('scrub',s*(wet?.3:.55)*q,.82+.26*v+.03*Math.sin(G.rt*9));if(!wet&&s>.6)AU.hold('squeal',(s-.6)*.7*clamp(sp/16,0,1)*q,.88+.22*v+.02*Math.sin(G.rt*13));if(wet)AU.hold('wetroad',(.35*v+.5*s)*q,.85+.3*v)}
-   if(c.w.some(w=>w.on&&w.f===1)&&K===0&&sp>4)AU.hold('kerb',.5*Math.min(1,sp/14),clamp(sp/19,.45,1.8));if(c.wet>0&&sp>6)AU.hold('wetroad',.9,1.1)}
+  if(c.rd)AU.hold('plast',.8,clamp(sp/24,.6,1.7));if(gr){const s=c.sk,g=c.gut,dirt=c.surf>1,q=1-.6*g,mt=c.mt,roll=Math.min(1,sp/10);if(dirt){const n=S.B.snow?'snow':S.o.biome==='canyon'?'gravel':S.o.biome==='coast'?'sandl':'grass';AU.hold(n,(.3+.4*s)*Math.min(1,sp/9),.8+.35*v)}else if(mt>GRV-1&&mt<COB){/* [loop, rolling, sliding] */const [n,a,b]=[0,['gravel',.16,.8],['mudl',.3,.7],['sandl',.24,.7],['snow',.2,.8],['icel',.12,.6]][mt];AU.hold(n,(a*roll+b*s)*q,.82+.3*v)}else{if(mt===COB)AU.hold('cobl',.62*roll*q,clamp(sp/21,.5,1.7));if(mt===WOD)AU.hold('wodl',.7*roll*q,clamp(sp/21,.5,1.7));AU.hold('scrub',s*(wet?.3:.55)*q,.82+.26*v+.03*Math.sin(G.rt*9));if(!wet&&s>.6)AU.hold('squeal',(s-.6)*.7*clamp(sp/16,0,1)*q,.88+.22*v+.02*Math.sin(G.rt*13));if(wet)AU.hold('wetroad',(.35*v+.5*s)*q,.85+.3*v)}
+   if(c.w.some(w=>w.on&&w.f===1)&&(mt===TAR||mt>=COB)&&sp>4)AU.hold('kerb',.5*Math.min(1,sp/14),clamp(sp/19,.45,1.8));if(c.wet>0&&sp>6)AU.hold('wetroad',.9,1.1)}
   /* down in the ditch: a knock at every joint, faster and faster, and the lip tearing at the rubber */if(c.gut>0&&sp>3){/* the longer it lasts, the higher it sings */AU.hold('ditch',(.55+.45*c.gut)*Math.min(1,sp/10),clamp(sp/20,.4,2)*(1+.2*Math.min(1,c.gT/1.3)));if(wet)AU.hold('ditchw',.9*Math.min(1,sp/12),.8+.4*v)}
   if(c.scr>0&&sp>4)AU.hold('scrape',.9*Math.min(1,sp/14),.8+.4*v);
   AU.hold('air',.32*v*v,.7+.5*v);if(c.tw>.2)AU.hold('wake',c.tw*.5*Math.min(1,v+.2),.85+.35*v);if(!c.nc&&c.y-c.gy>1.6)AU.hold('fall',clamp((c.y-c.gy)*.13,.1,.95),.75+Math.min(.7,Math.abs(c.vy)*.035));

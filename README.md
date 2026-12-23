@@ -19,6 +19,22 @@ slings you out at the end. Point away to let go early. Go from one into the next
 chevrons mean a jump: across the road it is a cliff everybody leaps, on a fork it is a short cut that skips a whole
 bend. Behind another car you ride its slipstream. In rain, puddles form and spread, and take most of your grip.
 
+**What the road is made of:** tarmac, gravel, mud, sand, snow, ice, cobbles, planks. It changes on the way, always on a
+straight, and the co-driver calls it. Every ground has its own grip, its own spray, its own tracks and its own sound, and
+some of it sticks to the car. Slides start later and last longer on snow and ice, and save up nitro faster. Some bodies
+were built for dirt, others were not. On a day of snow everything is covered, whatever the region.
+
+**Loops and corkscrews:** the blue arrows push you into them, and nobody falls off. Draw one full circle with your thumb
+while you are up there: the ring round the stick shows how far you are, and a closed circle shoots you out at the end.
+
+**Off the road?** If you stay out for more than a moment, land in the water or get stuck, a yellow helicopter with a
+magnet picks you up, swings you back and lets you go already rolling. Find back by yourself and it turns round.
+
+**Rivals** adapt to you, but only by driving better or worse. Their cars are exactly as fast as what is bolted onto them.
+Sunglasses: he takes it easy, brakes early, misses bends and shows off for the crowd. A headband: now he means it, late
+on the brakes, clean lines, nitro at the right moment, slipstreams, and the very best of them have learnt your gutter
+trick. The better you are, the more of them fall behind.
+
 **Your car:** there is one, and it stays. The first time you pick one of six, name it and give it a number. It keeps its
 scars, a star for every boss, a diary and, after each trip, one part that is welded on for good. Trust grows with every
 kilometre and makes room for more. At home you can pat it, hammer out its dents, tune it, repaint it in one of ten patterns, choose who drives
@@ -28,7 +44,7 @@ and which of its parts stay behind.
 part at home, take one off at a pit stop, or drill holes in everything.
 
 **A trip:** three regions, each with three stages and a boss. Stages are rallies, grudge matches, police getaways and
-CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 26 parts, and so do the
+CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 42 parts, and so do the
 same nine rivals, who watch how much you have. You start with three hearts. A wreck or a missed cut costs one, and it is
 always the same car that gets patched up. A trip you leave half way can be continued.
 
@@ -40,9 +56,18 @@ live at the address above within a minute or two.
 - Camera: `camera()` in `14-race.js`, Drifting Tofu's fixed view. In a jump the car may rise `RISE` metres in the picture,
   then the view goes with it, up and down.
 - The finish: `arrive()` in `14-race.js` parks everybody behind the line. Nobody is taken away, so places stay right.
+- What roads are made of: `05-0-surf.js`. `SURF` holds grip, drag and so on for each ground, `GROUND` says what each region
+  is paved with, `GCOL` the colours. Tracks and spray: `SPRAY` in `14-race.js`, `SKID` in `10-fx.js`. How they are painted:
+  `ROADM` in `09-world.js`; keep `fwidth` out of its branches, or a phone computes all eight grounds for every dot.
+- Loops, corkscrews and the strips that push: `05-1-ride.js`. How many a stage gets: `sets()` and `plan()` in `18-run.js`.
+- The helicopter: `11-1-lift.js`. When it comes: the end of `sim()` in `14-race.js`.
+- How good the rivals are: `14-0-form.js`. `reach()` is the least and the most each can do per stage, `par()` how good you
+  have to be. What a form means on the road: `settle()` there and `drive()` in `06-phys.js`. No engine is ever touched.
+- Snow as weather: `WX.snow` in `05-track.js`; `SNO` in `02-gl.js` puts it on everything that stands about.
 - Roads, cliffs, short cuts, circuits, gutters: `05-track.js`. How many a stage gets: `sets()` in `18-run.js`. How deep
   a gutter is: `GUTD` there. How it catches, holds and slings: `slot()` in `06-phys.js` and the numbers `GMAG` to `GSLING`
   at the top.
+- Parts: `15-parts.js`, and the second crate in `15-1-more.js`. `RIVP` lists what rivals may buy.
 - Parts on the car: `MNT` in `15-parts.js` says where each body carries what, `pile()` how the load is stowed on the shelf.
 - How far the body leans in a slide: `leanTick()` in `04-rig.js` and its call in `show()` in `14-race.js`.
 - Weight: `kg` of every part and `tune()` in `15-parts.js`, the six bodies in `BODY` in `16-foes.js`.
@@ -60,8 +85,8 @@ live at the address above within a minute or two.
 - Sound: every effect is built from scratch in `13-1-synth.js`, one line each, and played through `13-2-sound.js`
   (`SXV` is how loud the road is). Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song
   has four acts that follow how far you are through the race.
-- Difficulty: `CUTS` and `G.dm` in `18-run.js`, rivals' health, pace and shopping in `field()` and `gearUp()` in
-  `16-foes.js`, how hard they chase in `sim()` in `14-race.js`.
+- Difficulty: `CUTS` and `G.dm` in `18-run.js`, rivals' health and shopping in `field()` and `gearUp()` in `16-foes.js`,
+  their driving in `14-0-form.js`.
 
 Adding `#dev` to the address gives a `DEV` object in the console, for example `DEV.go('boss','coast',1,3)` or
 `DEV.go('laps','meadow',1,1,'rain')`.
