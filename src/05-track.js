@@ -102,7 +102,7 @@ function racingLine(S){const n=S.n,o=S.line,px=i=>S.x[i]-S.ox[i]+S.tz[i]*o[i],pz
 /* a map of the land around the road, two metres per dot: how far the road is, which point is nearest, where water lies, how high the ground is */
 function mapOf(S){const M=84,n=S.n;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<n;i++){a=Math.min(a,S.x[i]);c=Math.max(c,S.x[i]);b=Math.min(b,S.z[i]);d=Math.max(d,S.z[i])}a-=M;b-=M;c+=M;d+=M;const g=2,w=Math.ceil((c-a)/g),h=Math.ceil((d-b)/g),D=new Float32Array(w*h).fill(72),I=new Int16Array(w*h).fill(-1),D2=new Float32Array(w*h).fill(1296);
  const r=34;for(let i=S.r0;i<=S.r1;i++){const u=(S.x[i]-a)/g,v=(S.z[i]-b)/g,u0=Math.max(0,Math.ceil(u-r)),u1=Math.min(w-1,Math.floor(u+r)),v0=Math.max(0,Math.ceil(v-r)),v1=Math.min(h-1,Math.floor(v+r));for(let y=v0;y<=v1;y++){const dy=(y-v)*(y-v);if(r*r<dy)continue;for(let x=u0,k=y*w+u0;x<=u1;x++,k++){const q=(x-u)*(x-u)+dy;if(q<D2[k]){D2[k]=q;I[k]=i}}}}
- for(let k=0;k<D2.length;k++)if(I[k]>=0)D[k]=Math.sqrt(D2[k])*g;S.map={x:a,z:b,w,h,g,D,I,land:new Float32Array(w*h).fill(40),H:new Float32Array(w*h)};relief(S)}
+ for(let k=0;k<D2.length;k++)if(I[k]>=0)D[k]=Math.sqrt(D2[k])*g;S.map={x:a,z:b,w,h,g,D,I,land:new Float32Array(w*h).fill(40),/* how high the water stands whose shore is the nearest one, and what kind it is: 1 deep, 2 a brook, 3 the sea */wl:new Float32Array(w*h).fill(-99),wk:new Uint8Array(w*h),H:new Float32Array(w*h)};relief(S)}
 /* a cliff line: how far before the lip it runs, ac metres to the side */
 const wander=(ac,hw,seed)=>{const A=Math.min(7,Math.max(0,Math.abs(ac)-hw)*.45);return -2.4*(1-Math.min(1,A/4))+(noise(ac*.085+40,seed)-.5)*2*A};
 /* the ground is as high as the road nearest to it. Where two stretches at different heights meet, that makes a cliff */
@@ -118,6 +118,10 @@ function relief(S){const m=S.map,{w,h,g,D,I,H}=m,n=S.n;for(let v=0,k=0;v<h;v++)f
  const T=H.slice();for(let v=1;v<h-1;v++)for(let u=1;u<w-1;u++){const k=v*w+u,d=D[k];if(d<9)continue;const e=sst(9,15,d);H[k]=lerp(T[k],(T[k]*4+(T[k-1]+T[k+1]+T[k-w]+T[k+w])*2+T[k-w-1]+T[k-w+1]+T[k+w-1]+T[k+w+1])/16,e*.8)+(noise(u*.16,v*.16+S.seed%19)-.5)*1.5*sst(13,26,d)}}
 const mapAt=(S,x,z)=>{const m=S.map,u=Math.round((x-m.x)/m.g),v=Math.round((z-m.z)/m.g);return u<0||v<0||u>=m.w||v>=m.h?-1:v*m.w+u};
 const roadDist=(S,x,z)=>{const k=mapAt(S,x,z);return k<0?72:S.map.D[k]},landAt=(S,x,z)=>{const k=mapAt(S,x,z);return k<0?40:S.map.land[k]},anyIdx=(S,x,z)=>{const k=mapAt(S,x,z);return k<0?-1:S.map.I[k]};
+/* metres to the nearest shore, between the dots: below 0 one is over the water */
+function shore(S,x,z){const m=S.map,u=clamp((x-m.x)/m.g,0,m.w-1.001),v=clamp((z-m.z)/m.g,0,m.h-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*m.w+i,L=m.land;return(L[k]*(1-a)+L[k+1]*a)*(1-b)+(L[k+m.w]*(1-a)+L[k+m.w+1]*a)*b}
+/* how high the water stands here, or -99 where there is none. BED: how deep it is, l metres out from the shore */
+const waterAt=(S,x,z)=>{const k=mapAt(S,x,z);return k<0||S.map.land[k]>2.9||shore(S,x,z)>=0?-99:S.map.wl[k]},BED=[0,2.8,.4,2.8],bedAt=(S,x,z,k)=>Math.min(BED[S.map.wk[k]],.3-shore(S,x,z)*1.3);
 /* height of the bare ground, between the dots */
 function terr(S,x,z){const m=S.map,u=clamp((x-m.x)/m.g,0,m.w-1.001),v=clamp((z-m.z)/m.g,0,m.h-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*m.w+i,H=m.H;return(H[k]*(1-a)+H[k+1]*a)*(1-b)+(H[k+m.w]*(1-a)+H[k+m.w+1]*a)*b}
 
@@ -125,17 +129,18 @@ function terr(S,x,z){const m=S.map,u=clamp((x-m.x)/m.g,0,m.w-1.001),v=clamp((z-m
 function nearIdx(S,x,z,i){const n=S.n;i=clamp(i|0,0,n-1);let b=(S.x[i]-x)**2+(S.z[i]-z)**2;for(let k=0;k<60;k++){let m=i,q;if(i+1<n&&(q=(S.x[i+1]-x)**2+(S.z[i+1]-z)**2)<b){b=q;m=i+1}if(i>0&&(q=(S.x[i-1]-x)**2+(S.z[i-1]-z)**2)<b){b=q;m=i-1}if(m===i)break;i=m}return i}
 /* which way the road runs, s metres along */
 const roadH=(S,s)=>{const f=clamp(s/DS,0,S.n-1.001),i=f|0;return S.h[i]+angd(S.h[i],S.h[i+1])*(f-i)};
-/* what is under a point: Q.h height, Q.g slope along the road, Q.s Q.d where on the road, Q.f surface (0 road, 1 kerb, 2 grass, 3 beyond), Q.gt in a gutter (Q.gx metres across it, Q.gr how high the road beside it lies), Q.dk the ramp or strip it stands on */
-const Q={h:0,g:0,s:0,d:0,f:0,i:0,dk:null,gt:0,gx:0,gr:0};
-function ground(S,x,z,i){const dx=x-S.x[i],dz=z-S.z[i],a=dx*S.tx[i]+dz*S.tz[i],G=S.gut[i];let d=dx*S.tz[i]-dz*S.tx[i],W=S.W[i],j=a>=0?Math.min(i+1,S.n-1):Math.max(i-1,0),t=Math.min(1,Math.abs(a)/DS),gp=S.gap[i]||Math.abs(a)>5;/* in a bend the edge curves away: measure from both neighbours, so the wheels feel exactly the channel that is drawn */if(G){d+=((x-S.x[j])*S.tz[j]-(z-S.z[j])*S.tx[j]-d)*t;W+=(S.W[j]-W)*t}const E=W+S.K,D=Math.abs(d);Q.i=i;Q.s=i*DS+a;Q.d=d;Q.dk=null;Q.gt=0;Q.gx=-1;
+/* what is under a point: Q.h height, Q.g slope along the road, Q.s Q.d where on the road, Q.f surface (0 road, 1 kerb, 2 grass, 3 beyond), Q.gt in a gutter (Q.gx metres across it, Q.gr how high the road beside it lies), Q.dk the ramp or strip it stands on, Q.w how high water stands there (-99: none; then Q.h is its bed) */
+const Q={h:0,g:0,s:0,d:0,f:0,i:0,dk:null,gt:0,gx:0,gr:0,w:-99};
+function ground(S,x,z,i){const dx=x-S.x[i],dz=z-S.z[i],a=dx*S.tx[i]+dz*S.tz[i],G=S.gut[i];let d=dx*S.tz[i]-dz*S.tx[i],W=S.W[i],j=a>=0?Math.min(i+1,S.n-1):Math.max(i-1,0),t=Math.min(1,Math.abs(a)/DS),gp=S.gap[i]||Math.abs(a)>5;/* in a bend the edge curves away: measure from both neighbours, so the wheels feel exactly the channel that is drawn */if(G){d+=((x-S.x[j])*S.tz[j]-(z-S.z[j])*S.tx[j]-d)*t;W+=(S.W[j]-W)*t}const E=W+S.K,D=Math.abs(d);Q.i=i;Q.s=i*DS+a;Q.d=d;Q.dk=null;Q.gt=0;Q.gx=-1;Q.w=-99;
  let h0=S.hy[i],h1=S.hy[j];if(a>0&&S.cut[i]){h0=h1;gp=1}else if(a<0&&S.cut[j])h1=h0;const hy=h0+(h1-h0)*t,g=(a>=0?h1-h0:h0-h1)/DS;
  if(D<E&&!gp){Q.h=hy+ROADY;Q.g=g;Q.f=D<W?0:1;if(G&&d*G>W-GIN){const e=S.gd[i]+(S.gd[j]-S.gd[i])*t;Q.h+=gutY(d*G-W+GIN,e);Q.f=0;Q.gx=d*G-W+GIN;Q.gr=hy+ROADY;if(e>.2&&Q.gx>GLP-.06)Q.gt=1}
   /* on a machine: up onto the belt, or onto the slab, wherever that is at the moment */if(S.pl[i]){const m=S.mach[S.pl[i]-1],X=x-m.x,Z=z-m.z,u=X*m.tx+Z*m.tz;if(Math.abs(X*m.tz-Z*m.tx)<m.w/2+(m.k?.4:.15)){if(m.k){if(u>-.3&&u<m.l+.3&&!(m.off>G.time))Q.h+=clamp(m.g+SPR.t,0,.22)}else if(u>-.1&&u<m.l+.1)Q.h+=BLT.h*clamp(Math.min(u+.1,m.l+.1-u)/BLT.e,0,1)}}}
- else{const T=terr(S,x,z);if(gp){Q.h=T;Q.g=0;Q.f=2}else{const k=sst(E,E+2.4,D);Q.h=hy+(T-hy)*k+(D<E+.5?ROADY*(1-(D-E)/.5):0);Q.g=g*(1-k);Q.f=D<(d>0?S.lL[i]:S.lR[i])?2:3}}
+ else{const T=terr(S,x,z);if(gp){Q.h=T;Q.g=0;Q.f=2}else{const k=sst(E,E+2.4,D);Q.h=hy+(T-hy)*k+(D<E+.5?ROADY*(1-(D-E)/.5):0);Q.g=g*(1-k);Q.f=D<(d>0?S.lL[i]:S.lR[i])?2:3}
+  /* over water there is no ground, only a bed, a good way down */const w=waterAt(S,x,z);if(w>-90){const b=w-bedAt(S,x,z,mapAt(S,x,z));if(b<Q.h){Q.h=b;Q.g=0;Q.f=3;Q.w=w}}}
  for(const r of S.ramps){const u=(x-r.x)*r.tx+(z-r.z)*r.tz;if(u<0||u>r.l)continue;const v=(x-r.x)*r.tz-(z-r.z)*r.tx;if(Math.abs(v)>r.w/2)continue;const h=r.h*Math.pow(u/r.l,1.25);if(h>.01){Q.h+=h;Q.g+=r.h*1.25*Math.pow(Math.max(.05,u/r.l),.25)/r.l;Q.dk=r;Q.f=0}}
  for(const r of S.cuts){const u=(x-r.x)*r.tx+(z-r.z)*r.tz;if(u<0||u>r.l)continue;const v=(x-r.x)*r.tz-(z-r.z)*r.tx;if(Math.abs(v)>r.w/2+.9)continue;const k=Math.max(0,(u-r.l+r.kl)/r.kl),h=r.y+ROADY+r.kh*Math.pow(k,1.5);if(h>Q.h-.03&&(D>W-.5||u>6)){Q.h=h;Q.g=k>0?r.kh*1.5*Math.sqrt(k)/r.kl:0;Q.dk=r;Q.f=Math.abs(v)<r.w/2?0:1;Q.gt=0}}return Q}
-/* height of the ground or the road anywhere on the map */
-const hAt=(S,x,z)=>{const i=anyIdx(S,x,z);return i<0?terr(S,x,z):ground(S,x,z,i).h};
+/* height of the ground, the road or the water anywhere on the map: whatever one sees from above */
+const hAt=(S,x,z)=>{const i=anyIdx(S,x,z);if(i<0)return Math.max(terr(S,x,z)-(waterAt(S,x,z)>-90?9:0),waterAt(S,x,z));const q=ground(S,x,z,i);return q.w>q.h?q.w:q.h};
 /* how the ground tilts there, so flat things can lie on it */
 const tilt=(S,x,z,r)=>{r=r||1.6;const f=v=>clamp(v/(2*r),-.3,.3);return[f(hAt(S,x+r,z)-hAt(S,x-r,z)),f(hAt(S,x,z+r)-hAt(S,x,z-r))]};
 /* a point on the road */

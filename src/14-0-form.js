@@ -16,7 +16,7 @@ function cast2(F){const L=F.slice().sort((a,b)=>a.rank-b.rank),n=L.length,K=Math
 /* now and then: how much do you ask of them? */
 function gauge(C,dt){if((G.fmT-=dt)>0)return;G.fmT=.5;let s=0,n=0;for(const c of C)if(!c.me&&!c.dead&&c.tg0!==undefined&&c.ai.qi!==undefined){s+=c.ai.qi;n++}if(n)G.fm=s/n}
 function form(c,S,m,dt){const a=c.ai,gap=c.s-m.s,p=clamp((m.s-S.start*DS)/((S.end-S.start)*DS),0,1),tg=lerp(c.tg0*Math.min(1,p*9),c.tg1-clamp((G.fm-par(G.lvl))*46,-11,26),sst(.2,.88,p)),e=clamp(tg-gap,-70,70);
- /* while you hang on a hook or lie on your roof, nobody draws conclusions */if(!m.dead&&!m.lift&&G.phase==='race')a.qi=clamp(a.qi+e*.0014*dt,a.lo,a.hi);
+ /* while you hang on a hook or lie on your roof, nobody draws conclusions */if(!m.dead&&!m.lift&&!m.dip&&G.phase==='race')a.qi=clamp(a.qi+e*.0014*dt,a.lo,a.hi);
  /* it takes a moment to wake up, and a moment to nod off */const w=clamp(a.qi+e*.016,a.lo,a.hi);settle(a,a.q+clamp(w-a.q,-.2*dt,.28*dt));
  /* the best of them, on a very good day, have watched you closely: they drop a wheel into the gutter as well */if(!c.held&&c.rank<.5){const h=a.q>(c.hook?.68:.82)?1:0;if(h&&!c.hook&&!G.gutS&&near(c.x,c.z)<30){G.gutS=1;word(DRV[c.drv].n+' KNOWS THE GUTTER!',c.x,c.y+2.4,c.z,'#dfe4f5',24)}c.hook=h}
  /* what it looks like: sunglasses on whoever takes it easy in front of you, a headband on whoever means it */const cool=a.q<.34&&gap>9&&p>.04?1:a.q>.74&&gap>-45?2:0;if(cool!==(c.cool||0)&&(c.coolT||0)<G.time){c.coolT=G.time+(cool?3:1.6);c.cool=cool;c.L.cs=0;if(cool&&near(c.x,c.z)<36){c.L.face=cool===1?'h':'o';c.L.ft=1.4}}

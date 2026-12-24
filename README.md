@@ -32,8 +32,12 @@ boss only squashes it.
 **Loops and corkscrews:** the belts in front push you into them, and nobody falls off. Draw one full circle with your thumb
 while you are up there: the ring round the stick shows how far you are, and a closed circle shoots you out at the end.
 
-**Off the road?** If you stay out for more than a moment, land in the water or get stuck, a yellow helicopter with a
-magnet picks you up, swings you back and lets you go already rolling. Find back by yourself and it turns round.
+**Off the road?** If you stay out for more than a moment or get stuck, a yellow helicopter with a magnet picks you up,
+swings you back and lets you go already rolling. Find back by yourself and it turns round.
+
+**In the water** the car goes under, comes up, floats for a moment, fills up from the front and sinks, while the helicopter
+comes in from the side, lets its magnet down and pulls it out dripping. Rivers and lakes that are frozen do not hold a car
+either: it breaks through, and the hole stays.
 
 **Rivals** adapt to you, but only by driving better or worse. Their cars are exactly as fast as what is bolted onto them.
 Sunglasses: he takes it easy, brakes early, misses bends and shows off for the crowd. A headband: now he means it, late
@@ -73,6 +77,14 @@ live at the address above within a minute or two.
   patterns and bosses: `16-5-cars2d.js`. Everything else, road signs too: `16-6-icons.js`. A new part needs an entry in
   `PART2D` under its own name, or its card stays empty.
 - The helicopter: `11-1-lift.js`. When it comes: the end of `sim()` in `14-race.js`.
+- Where water lies and how high it stands: `waters()`, `rivers()`, `brook()` and `outlet()` in `08-stage.js`. Every waterfall is
+  part of one way for the water: a spring in a pond, a brook, the rim, the fall, a pool that opens into the river, and on the
+  coast the river goes over the edge into the sea. If there is no room for all of it, there is no waterfall. How it is painted:
+  `WATF` (the water), `WATM` (its surface), `FALLM` (falls) and `FLOATS` (what is in it) in `09-world.js`. The land has real
+  openings over water, but only the squares a shore runs through are cut (`land()`): cutting makes the graphics chip work harder.
+  Lakes keep away from cliffs and rivers. To look for holes, set the clear colour to something loud and drive around.
+- How a car swims: `swim()` in `06-phys.js`. `FLO` is how well it floats dry and full, `FILL` how fast it fills up, `DRG` how hard the
+  water holds on. Splash, crown and breaking ice: the end of `11-things.js`.
 - How good the rivals are: `14-0-form.js`. `reach()` is the least and the most each can do per stage, `par()` how good you
   have to be. What a form means on the road: `settle()` there and `drive()` in `06-phys.js`. No engine is ever touched.
 - Snow as weather: `WX.snow` in `05-track.js`; `SNO` in `02-gl.js` puts it on everything that stands about.
@@ -95,8 +107,14 @@ live at the address above within a minute or two.
   that still struggles gets fewer dots or simpler shadows, depending on what holds it up.
 - Rain, picture and sound: `13-4-rain.js`, as in Walled City Brawl.
 - Sound: every effect is built from scratch in `13-1-synth.js`, one line each, and played through `13-2-sound.js`
-  (`SXV` is how loud the road is). Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song
-  has four acts that follow how far you are through the race.
+  (`SXV` is how loud the road is). Whatever a car does is heard from where that car is, so hand `x, z` to every `SFX` call that is
+  not meant for your own ear. `FAINT` lists the knocks that are left out when nobody can see them.
+- Music: instruments and songs in `13-3-music.js` (`MUV` is how loud the band is). A song has four acts that follow how far you are
+  through the race. `ORCH()` plays it in a worker, one bar ahead, and hands over up to three finished tracks: always, warm and hot.
+  `MU` only says which bar comes next and how hot it is.
+- Keeping the sound whole: the thread that plays sound must never be late, or it tears for a blink, a tiny tick beside everything.
+  So whatever sounds costs as few nodes as possible: finished bars for the band, one source and one gain for an effect, only
+  the two engine loops one can hear. Chrome counts the gaps: `AU.ctx.playbackStats.underrunEvents` should stand still.
 - Difficulty: `CUTS` and `G.dm` in `18-run.js`, rivals' health and shopping in `field()` and `gearUp()` in `16-foes.js`,
   their driving in `14-0-form.js`.
 
