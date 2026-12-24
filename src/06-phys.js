@@ -100,7 +100,7 @@ class Car extends Body{
   if(uy<.42&&this.y-this.gy<1.7&&sp<7&&Math.abs(this.vy)<3&&!this.dip){this.flipT+=h;if(this.flipT>.35){this.flipT=-.8;this.vy=7.6;const s=ly>0?-1:1,a=Math.acos(clamp(uy,-1,1))/.52;this.ox=fx*s*a;this.oy=0;this.oz=fz*s*a;this.tum=.34;EV.flip(this)}}else if(this.flipT>0)this.flipT=0;else if(this.flipT<0)this.flipT=Math.min(0,this.flipT+h);
   /* the rail along the edge of the course: a dead bounce and a good rub (Tofu's walls). It can be flown over, and has gaps where a jump leaves the road */
   const lim=Math.min(S.lL[this.i],S.lR[this.i]);this.wallT=Math.max(0,this.wallT-h);if(Math.abs(this.d)>lim-2.6&&hov<1.7&&!this.deck2){let mp=0,mx=0,mz=0,hit=0;for(let i=0;i<4;i++){const a=i%2?-.95:.95,b=i<2?1.6:-1.6,rx=lx*a+fx*b,rz=lz*a+fz*b,j=nearIdx(S,this.x+rx,this.z+rz,this.i),dx=this.x+rx-S.x[j],dz=this.z+rz-S.z[j],d=dx*S.tz[j]-dz*S.tx[j],l=d>0?S.lL[j]:S.lR[j],pen=Math.abs(d)-l;if(pen>0&&pen<1.3&&!(S.gate[j]&(d>0?1:2))){const s=d>0?-1:1,nx=S.tz[j]*s,nz=-S.tx[j]*s;hit=Math.max(hit,this.touch(rx,0,rz,nx,0,nz,.2,.3));if(pen>mp){mp=pen;mx=nx;mz=nz}}}
-   if(mp>0){this.x+=mx*mp*.7;this.z+=mz*mp*.7;this.scr=.1;this.scx=mx;this.scz=mz;if(hit>2){if(hit>5)this.loose=Math.max(this.loose,Math.min(.5,hit*.03));if(this.wallT<=0){this.wallT=.16;EV.wall(this,hit,mx,mz)}}}}
+   if(mp>0){/* whoever comes down on the rail slides off it, he is not yanked back */const e=Math.min(mp*.7,.11);this.x+=mx*e;this.z+=mz*e;this.scr=.1;this.scx=mx;this.scz=mz;if(hit>2){if(hit>5)this.loose=Math.max(this.loose,Math.min(.5,hit*.03));if(this.wallT<=0){this.wallT=.16;EV.wall(this,hit,mx,mz)}}}}
   this.scr=Math.max(0,(this.scr||0)-h);if(Math.abs(this.d)>(this.d>0?S.lL:S.lR)[this.i]+1.4&&!this.deck2){if(nc)this.out+=h;else if(!this.out)this.out=.001}else this.out=0;
   /* move */
   const px=this.x,pz=this.z;this.x+=this.vx*h;this.y+=this.vy*h;this.z+=this.vz*h;const om=Math.hypot(this.ox,this.oy,this.oz);if(om>13){const k=13/om;this.ox*=k;this.oy*=k;this.oz*=k}qSpin(this.q,this.ox,this.oy,this.oz,h);this.rot();
@@ -110,9 +110,13 @@ class Car extends Body{
  }
 }
 /* car against car: three balls each. The deepest pair does the talking */
-function crash(a,b){if(a.rd||b.rd||a.lift||b.lift||a.pit&&a.pit.on||b.pit&&b.pit.on||a.gh>0||b.gh>0||a.dip>.5!==b.dip>.5)return;const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;if(dx*dx+dy*dy+dz*dz>(a.rad||2.75)**2*4)return;const ka=a.sz||1,kb=b.sz||1;let best=0,bn=null;
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const p=i*1.02*ka,q=j*1.02*kb,X=dx+b.R[2]*q-a.R[2]*p,Y=dy+b.R[5]*q-a.R[5]*p+(kb-ka)*.4,Z=dz+b.R[8]*q-a.R[8]*p,l=Math.hypot(X,Y,Z),pen=(ka+kb)*1.0-l;if(pen>best){best=pen;bn=[X/(l||1),Y/(l||1),Z/(l||1),p,q]}}
- if(!bn)return;let [nx,ny,nz,p,q]=bn;ny*=.55;{const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l}const mt=a.im+b.im,sa=best*.62*a.im/mt,sb=best*.62*b.im/mt;a.x-=nx*sa;a.z-=nz*sa;b.x+=nx*sb;b.z+=nz*sb;if(Math.abs(ny)>.3){a.y-=ny*sa*.5;b.y+=ny*sb*.5}
+/* Two that suddenly stand inside each other (put down by the helicopter, mended by the crew, off a loop, no longer a ghost) are not two that have crashed: nobody is hurt and nothing bangs, they slide apart sideways like two people in a doorway.
+   SOFT: which pairs are doing that, and when last */
+const SOFT=new Map();
+function apart(a,b,h){const s=(b.x-a.x)*a.R[0]+(b.z-a.z)*a.R[6]>=0?1:-1,v=4.2*h,k=a.im/(a.im+b.im),u=a.slp||a.fin?1:b.slp||b.fin?0:k,x=a.R[0]*s*v,z=a.R[6]*s*v;a.x-=x*u;a.z-=z*u;b.x+=x*(1-u);b.z+=z*(1-u)}
+function crash(a,b,h){if(a.rd||b.rd||a.lift||b.lift||a.pit&&a.pit.on||b.pit&&b.pit.on||a.gh>0||b.gh>0||a.dip>.5!==b.dip>.5)return;const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;if(dx*dx+dy*dy+dz*dz>(a.rad||2.75)**2*4)return;const ka=a.sz||1,kb=b.sz||1;let best=0,bn=null;
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const p=i*1.02*ka+(i>0&&a.fr||0),q=j*1.02*kb+(j>0&&b.fr||0),X=dx+b.R[2]*q-a.R[2]*p,Y=dy+b.R[5]*q-a.R[5]*p+(kb-ka)*.4,Z=dz+b.R[8]*q-a.R[8]*p,l=Math.hypot(X,Y,Z),pen=(ka+kb)*1.0-l;if(pen>best){best=pen;bn=[X/(l||1),Y/(l||1),Z/(l||1),p,q]}}
+ if(!bn)return;{const id=Math.min(a.id,b.id)*4096+Math.max(a.id,b.id);if(best>.85*Math.min(ka,kb)||SOFT.has(id)&&G.time-SOFT.get(id)<.06&&G.time>=SOFT.get(id)&&best>.06){SOFT.set(id,G.time);apart(a,b,h||.008);return}}let [nx,ny,nz,p,q]=bn;ny*=.55;{const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l}const mt=a.im+b.im,/* never more than a hand's breadth at a time: the blow does the parting, not a jump */gp=Math.min(best*.62,.16),sa=gp*a.im/mt,sb=gp*b.im/mt;a.x-=nx*sa;a.z-=nz*sa;b.x+=nx*sb;b.z+=nz*sb;if(Math.abs(ny)>.3){a.y-=ny*sa*.5;b.y+=ny*sb*.5}
  const rax=a.R[2]*p+nx*ka,ray=a.R[5]*p,raz=a.R[8]*p+nz*ka,rbx=b.R[2]*q-nx*kb,rby=b.R[5]*q,rbz=b.R[8]*q-nz*kb,vx=b.vx+b.oy*rbz-b.oz*rby-a.vx-a.oy*raz+a.oz*ray,vy=b.vy+b.oz*rbx-b.ox*rbz-a.vy-a.oz*rax+a.ox*raz,vz=b.vz+b.ox*rby-b.oy*rbx-a.vz-a.ox*ray+a.oy*rax,vn=vx*nx+vy*ny+vz*nz;if(vn>=0)return;
  const e=vn<-2?.4:.1,J=-(1+e)*vn/(a.give(rax,ray,raz,nx,ny,nz)+b.give(rbx,rby,rbz,nx,ny,nz));a.push(rax,ray*.3,raz,-nx*J,-ny*J,-nz*J);b.push(rbx,rby*.3,rbz,nx*J,ny*J,nz*J);EV.bump(a,b,-vn,nx,nz,J)}
 

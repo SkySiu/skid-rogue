@@ -25,7 +25,7 @@ some of it sticks to the car. Slides start later and last longer on snow and ice
 were built for dirt, others were not. On a day of snow everything is covered, whatever the region.
 
 **Machines in the road:** the blue belt with the white arrows runs your way. Drive onto it and it throws you forward. The
-green slab stands on one big coil: it ducks as you come, then hurls you nine metres up and 40 to 60 metres on, over
+green slab lies on one big coil, wound tight and held by four hooks: drive onto it and it hurls you nine metres up and 40 to 60 metres on, over
 whatever is in the way, and goes on wobbling behind you. The coins in the air show the way. Heavy cars fly lower, and a
 boss only squashes it.
 
@@ -71,6 +71,8 @@ always the same car that gets patched up. A trip you leave half way can be conti
 live at the address above within a minute or two.
 
 - Driving: `06-phys.js` is Drifting Tofu's car model, step for step. `SHEET` holds the car sheets in its own units.
+- Nothing jumps, pops in or blinks out. Two cars that end up inside each other slide apart (`apart()` in `06-phys.js`), helicopter and van start and leave out of sight, `away()` in `15-parts.js` says whom nothing can touch at the moment, and loose pieces shrink away (`TH.draw`).
+- What a part throws leaves from the part itself: `deckAt(c, part, height)` in `15-parts.js` says where in the world it is. What has been fired is gone from the rack until it is reloaded, and what hits somebody has to reach him.
 - The bed sheet: `GHOSTG` in `15-1-more.js` cuts it to fit each car. While it is on, only the wheels are drawn (`c.cov`). `inside()` says whether the car is in the same place as anything else; until it is not, the ghost stays.
 - Patterns: `01-1-pattern.js`. Add a name to `PATN` and a line to `PATF`, and it shows up in the garage.
 - Damage: `14-1-harm.js`. `DMG` in `01-2-dent.js` says below which share of its health a car is dented, and below which it falls apart. `LAME` is how

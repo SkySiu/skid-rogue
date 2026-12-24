@@ -20,6 +20,7 @@ const CREW=(()=>{
     b: x z y, h the way it is turned while they work, r the way the road goes, i s d, off: beyond the rail */
  firm=(S,x,z,i,y,rail)=>{const dx=x-S.x[i],dz=z-S.z[i],d=dx*S.tz[i]-dz*S.tx[i],l=d>0?S.lL[i]:S.lR[i],a=Math.abs(d);if(waterAt(S,x,z)>-90||shore(S,x,z)<1.6&&a>S.W[i]+S.K)return false;if(a<l+3&&(S.gap[i]||S.cut[i]||S.cut[Math.max(0,i-1)]))return false;if(rail&&a>l-1.25&&a<l+1.9)return false;const g=hAt(S,x,z);if(Math.abs(g-y)>(rail?1.6:1.1))return false;for(const [u,v] of [[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]])if(Math.abs(hAt(S,x+u,z+v)-g)>.95)return false;
   for(const m of S.mach){const X=x-m.x,Z=z-m.z,u=X*m.tx+Z*m.tz;if(u>-2.4&&u<m.l+2.4&&Math.abs(X*m.tz-Z*m.tx)<m.w/2+1.5)return false}for(const r of S.rides){const u=(x-r.x)*r.tx+(z-r.z)*r.tz,v=(x-r.x)*r.nx+(z-r.z)*r.nz;if(u>-6&&u<(r.j-r.i)*DS+6&&Math.abs(v)<9||(x-r.mx)**2+(z-r.mz)**2<110)return false}
+  /* nor on the rails */for(const q of S.trains){const dx=x-q.x,dz=z-q.z;if(Math.abs(dx*S.tx[q.i]+dz*S.tz[q.i])<4.8&&Math.abs(dx*q.nx+dz*q.nz)<64)return false}
   /* out there stand trees */if(a>l)for(const q of S.items)if(TALL[q.k]&&(q.x-x)**2+(q.z-z)**2<5.5)return false;return true},
  spot=(c,S)=>{const i0=c.i,at=(x,z)=>{const i=nearIdx(S,x,z,i0);if(i<9||i>S.n-9)return null;const y0=hAt(S,x,z);if(!firm(S,x,z,i,y0,1))return null;const dx=x-S.x[i],dz=z-S.z[i],s=i*DS+dx*S.tx[i]+dz*S.tz[i],d=dx*S.tz[i]-dz*S.tx[i],r=roadH(S,s),b={x,z,y:y0,r,i,s,d,off:Math.abs(d)>(d>0?S.lL:S.lR)[i]},e=d>0?-1:1;for(const a of [0,.3*e,-.3*e,.6*e,-.6*e,.95*e,-.95*e,1.4*e]){b.h=r+a;const [vx,vz]=by(b,0,-GAP);if(firm(S,vx,vz,nearIdx(S,vx,vz,i),y0,0))return b}return null};
   if(c.s<c.okS+60)for(let q=0;q<17;q++){const n=q?Math.min(16,6+q*2):1;for(let k=0;k<n;k++){const a=k/n*TAU,b=at(c.x+Math.sin(a)*q,c.z+Math.cos(a)*q);if(b)return b}}
@@ -34,7 +35,7 @@ const CREW=(()=>{
  return{v:null,p:null,GAP,clear(){if(this.p&&this.p.hz&&WL.S&&WL.S.haz)WL.S.haz=WL.S.haz.filter(z=>z!==this.p.hz);this.v=this.p=null},
  /* off they go */
  call(c){const S=WL.S,b=spot(c,S),v=Object.assign(doll('hatch',c.drv==='bear'?'coon':'bear',{}),{k:'van'});this.clear();v.A=rgb('#ffc93c');v.B=WHT;v.L.grow=GROW;v.L.face='o';v.lamp=0;for(const w of v.w)w.sk=null;this.v=v;
-  const D=clamp(b.s-GAP-10,4,52),p=this.p=c.pit={t:0,on:0,al:0,s:b.s,d:b.d,sg:b.d<0?1:-1,b,D,u:0,m:[],T1:9,T2:9,T3:9,off:0,o:0,bz:0,hz:{s:b.s-GAP/2,d:b.d,r:3.1}};
+  let D=30;/* from where nobody sees it start */while(D<86){const q=onRoad(S,Math.max(3,b.s-GAP-D),0);if(!VIEW.has(q.x,q.z,5))break;D+=4}D=clamp(b.s-GAP-4,4,D);const p=this.p=c.pit={t:0,on:0,al:0,s:b.s,d:b.d,sg:b.d<0?1:-1,b,D,u:0,m:[],T1:9,T2:9,T3:9,off:0,o:0,bz:0,hz:{s:b.s-GAP/2,d:b.d,r:3.1}};
   /* the others can see that somebody is working there */if(S.haz)S.haz.push(p.hz);this.put(v,this.way(S,p,D),0,1/60);SFX.honk(c.x,c.z);if(!save.seen.crew){save.seen.crew=1;hint('The breakdown crew is on its way. That costs a heart',2.8);store()}},
  /* its way: down the middle of the road, over to the side, over the rail with a hop if need be, and in behind the wreck. r: metres to go */
  way(S,p,r){const b=p.b,s=Math.max(3,b.s-GAP-r),k=1-sst(1,24,r),d=b.d*k,q=road(S,s,d),i=q.i,a=Math.abs(d),l=d>0?S.lL[i]:S.lR[i],[tx,tz]=by(b,0,-GAP),w=1-sst(0,11,r),x=lerp(q.x,tx,w),z=lerp(q.z,tz,w),e=Math.max(sst(S.W[i]+S.K,S.W[i]+S.K+2,a),w);
@@ -53,7 +54,7 @@ const CREW=(()=>{
   if(was<.44&&u>=.44)SFX.slip(v.x,v.z);
   /* whatever lies about flies out of the way */if(was<.8&&u>=.8){const q=p.b;for(const o of [v,q])for(const e of TH.near(o))if(!e.gone&&(e.x-o.x)**2+(e.z-o.z)**2<12){TH.kick(e);const l=Math.hypot(e.x-o.x,e.z-o.z)||1;e.vx+=(e.x-o.x)/l*9;e.vz+=(e.z-o.z)/l*9;e.vy+=5}}
   /* the others slide round it */for(const o of G.cars)if(o!==c&&!o.dead&&!o.boss&&!o.rd&&!o.lift&&o.nc)for(const q of p.off?[v]:p.on?[v,c]:u>.7?[v]:[]){const dx=o.x-q.x,dz=o.z-q.z,l=Math.hypot(dx,dz)||1;if(l<3.1&&Math.abs(o.y-q.y)<2){o.x+=dx/l*(3.1-l)*.35;o.z+=dz/l*(3.1-l)*.35;const n=o.vx*dx/l+o.vz*dz/l;if(n<0){o.vx-=dx/l*n*.8;o.vz-=dz/l*n*.8}}}
-  if(p.off){p.o=Math.max(0,p.o-dt*3.4);if(t>p.T3+3||t>p.T3+1.2&&!VIEW.has(v.x,v.z,7))this.clear();return}
+  if(p.off){p.o=Math.max(0,p.o-dt*3.4);if(t>p.T3+9||t>p.T3+1.2&&!VIEW.has(v.x,v.z,6))this.clear();return}
   if(!p.on){if(u>=1)this.hook(c,p,S);return}this.work(c,p,S,dt)},
  /* it stands, and the hook flies out */
  hook(c,p,S){const v=this.v,b=p.b,D=Math.hypot(b.x-c.x,b.z-c.z);p.on=1;Object.assign(p,{x0:c.x,y0:c.y,z0:c.z,q0:c.q.slice(),dist:D,wet:c.dip>0,cA:rgb(c.A),cB:rgb(c.B)});p.T1=COME+.16+clamp(.34+D*.014,.34,.85);p.T2=p.T1+WORK;p.T3=p.T2+FALL;v.L.sqv-=5;v.L.face='h';v.L.ft=1;SFX.land(.5,v.x,v.z);SFX.magnet(v.x,v.z);buzz(16);for(let i=0;i<7;i++)puff(v.x+rnd(-1.6,1.6),v.gy+.2,v.z+rnd(-1.6,1.6),rnd(.8,1.4),S.B.dust,.5,3);
