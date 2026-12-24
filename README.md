@@ -46,7 +46,7 @@ in the bar show where that begins. A white box with a red cross mends it on the 
 rival often enough, and it is he who wobbles.
 
 **At zero** it blows up, and that costs a heart. As long as you have one left, the breakdown crew is on its way at once: a yellow van comes flying down the
-road, throws its tail round, hooks the wreck with its crane, wherever it lies, and two mechanics put the wheels back on and knock out the dents while your
+road to the very spot where the wreck lies, over the rail if need be, throws its tail round, hooks it with its crane, and two mechanics put the wheels back on and knock out the dents while your
 driver sails down into his seat. Four seconds after the bang they push you off again, with most of your health back.
 
 **Rivals** adapt to you, but only by driving better or worse. Their cars are exactly as fast as what is bolted onto them.
@@ -71,6 +71,7 @@ always the same car that gets patched up. A trip you leave half way can be conti
 live at the address above within a minute or two.
 
 - Driving: `06-phys.js` is Drifting Tofu's car model, step for step. `SHEET` holds the car sheets in its own units.
+- The bed sheet: `GHOSTG` in `15-1-more.js` cuts it to fit each car. While it is on, only the wheels are drawn (`c.cov`). `inside()` says whether the car is in the same place as anything else; until it is not, the ghost stays.
 - Patterns: `01-1-pattern.js`. Add a name to `PATN` and a line to `PATF`, and it shows up in the garage.
 - Damage: `14-1-harm.js`. `DMG` in `01-2-dent.js` says below which share of its health a car is dented, and below which it falls apart. `LAME` is how
   badly it drives in each state, `weave()` what the buckled wheel does to the nose, `rocks()` and `waddle()` what the eye sees of it. What it costs in speed, grip and calm: `mood()`
@@ -93,7 +94,7 @@ live at the address above within a minute or two.
   `PART2D` under its own name, or its card stays empty.
 - The helicopter: `11-1-lift.js`. It is for getting lost. When it comes: the end of `sim()` in `14-race.js`.
 - The breakdown van: `11-3-crew.js`. It is for wrecks. When it comes: `RUN.tick()` in `18-run.js`. How long everything takes and how much health you get back: the numbers at the
-  top (`COME`, `WORK`, `MEND`). Where they work: `spot()`. What the two mechanics do when: `man()`. The van itself is `CARS.van`, drawn like any other car.
+  top (`COME`, `WORK`, `MEND`). Where they work: `spot()`, right where the wreck lies, or the nearest firm ground (`firm()`) if that is water or a gap. Its way there: `way()`. What the two mechanics do when: `man()`. The van itself is `CARS.van`, drawn like any other car.
 - Where water lies and how high it stands: `waters()`, `rivers()`, `brook()` and `outlet()` in `08-stage.js`. Every waterfall is
   part of one way for the water: a spring in a pond, a brook, the rim, the fall, a pool that opens into the river, and on the
   coast the river goes over the edge into the sea. If there is no room for all of it, there is no waterfall. How it is painted:

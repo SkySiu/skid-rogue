@@ -13,12 +13,17 @@ Object.assign(CARS,{van:{n:'BREAKDOWN VAN',wh:{r:.5,w:.42,x:.92,f:1.24,b:-1.16},
  sp:()=>[P(rb(1.5,.16,.2,.05),INK,0,.58,-1.98)]}});
 const CREW=(()=>{
  /* GAP: from the car to the van that stands behind it, HOLD: how high it hangs. How long everything takes, in seconds: COME until the van stands, WORK from hanging to finished, WHEEL when each of the four goes on, FALL. MEND: how much health it gets back */
- const GAP=5.2,HOLD=.62,COME=1.1,WORK=1.42,FALL=.2,MEND=.8,WHEEL=[[2,.08],[3,.24],[0,.8],[1,.98]],GROW=1.12,ARM=[0,1.95,-.62,.3],
+ const GAP=5.2,HOLD=.62,COME=1.35,WORK=1.42,FALL=.2,MEND=.8,WHEEL=[[2,.08],[3,.24],[0,.8],[1,.98]],GROW=1.12,ARM=[0,1.95,-.62,.3],
  es=v=>{v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)},mixA=(a,b,k)=>[0,1,2].map(i=>lerp(a[i],b[i],k)),
  /* no road here: a gap, a cut, a loop */hole=(S,i)=>S.gap[i]||S.cut[i]||S.rides.some(r=>i>r.i&&i<r.j),
- /* where they work: at the side of the road close to where it lies, but not in a gap, on a machine, at a loop or where roads cross, and on the side without a gutter */
- spot=(c,S,side)=>{const i0=backAt(c,S).i,ok=i=>{if(i<9||i>S.end-3)return false;for(let j=i-4;j<=i+3;j++)if(hole(S,j)||S.pl[j]||S.rides.some(r=>j>r.i-4&&j<r.j+4))return false;return!S.circ||!S.circ.xs.some(q=>Math.abs(q.i-i)<8)};let i=i0;for(let k=0;k<44;k++){if(k<7&&ok(i0+k)){i=i0+k;break}if(ok(i0-k)){i=i0-k;break}}
-  let sg=side||(c.d<0?-1:1);if(!side)for(let j=i-4;j<=i+4;j++)if(S.gut[j]===sg){sg=-sg;break}return{i,s:i*DS,sg,d:sg*(S.W[i]-1.75)}},
+ /* where they work: right where it lies, or as near to that as there is firm, level ground for both. Not in water, in a gap, on a machine, under a loop, or halfway through the rail. The van stands behind it, straight or at an angle.
+    b: x z y, h the way it is turned while they work, r the way the road goes, i s d, off: beyond the rail */
+ firm=(S,x,z,i,y,rail)=>{const dx=x-S.x[i],dz=z-S.z[i],d=dx*S.tz[i]-dz*S.tx[i],l=d>0?S.lL[i]:S.lR[i],a=Math.abs(d);if(waterAt(S,x,z)>-90||shore(S,x,z)<1.6&&a>S.W[i]+S.K)return false;if(a<l+3&&(S.gap[i]||S.cut[i]||S.cut[Math.max(0,i-1)]))return false;if(rail&&a>l-1.25&&a<l+1.9)return false;const g=hAt(S,x,z);if(Math.abs(g-y)>(rail?1.6:1.1))return false;for(const [u,v] of [[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]])if(Math.abs(hAt(S,x+u,z+v)-g)>.95)return false;
+  for(const m of S.mach){const X=x-m.x,Z=z-m.z,u=X*m.tx+Z*m.tz;if(u>-2.4&&u<m.l+2.4&&Math.abs(X*m.tz-Z*m.tx)<m.w/2+1.5)return false}for(const r of S.rides){const u=(x-r.x)*r.tx+(z-r.z)*r.tz,v=(x-r.x)*r.nx+(z-r.z)*r.nz;if(u>-6&&u<(r.j-r.i)*DS+6&&Math.abs(v)<9||(x-r.mx)**2+(z-r.mz)**2<110)return false}
+  /* out there stand trees */if(a>l)for(const q of S.items)if(TALL[q.k]&&(q.x-x)**2+(q.z-z)**2<5.5)return false;return true},
+ spot=(c,S)=>{const i0=c.i,at=(x,z)=>{const i=nearIdx(S,x,z,i0);if(i<9||i>S.n-9)return null;const y0=hAt(S,x,z);if(!firm(S,x,z,i,y0,1))return null;const dx=x-S.x[i],dz=z-S.z[i],s=i*DS+dx*S.tx[i]+dz*S.tz[i],d=dx*S.tz[i]-dz*S.tx[i],r=roadH(S,s),b={x,z,y:y0,r,i,s,d,off:Math.abs(d)>(d>0?S.lL:S.lR)[i]},e=d>0?-1:1;for(const a of [0,.3*e,-.3*e,.6*e,-.6*e,.95*e,-.95*e,1.4*e]){b.h=r+a;const [vx,vz]=by(b,0,-GAP);if(firm(S,vx,vz,nearIdx(S,vx,vz,i),y0,0))return b}return null};
+  if(c.s<c.okS+60)for(let q=0;q<17;q++){const n=q?Math.min(16,6+q*2):1;for(let k=0;k<n;k++){const a=k/n*TAU,b=at(c.x+Math.sin(a)*q,c.z+Math.cos(a)*q);if(b)return b}}
+  /* nothing at all? Then on the road */const b=backAt(c,S);b.r=b.h;return b},
  /* the road under the van. It leaps over whatever is missing */
  road=(S,s,d)=>{const p=onRoad(S,s,d);let a=p.i,e=a+1;if(hole(S,a)||hole(S,e)){while(a>1&&hole(S,a))a--;while(e<S.n-2&&hole(S,e))e++;const u=clamp((s/DS-a)/(e-a),0,1);p.y=lerp(S.hy[a],S.hy[e],u)+ROADY+Math.sin(u*Math.PI)*(1.2+(e-a)*.17)}return p},
  /* a place beside the car, in its own directions: u to the left, w forwards */
@@ -29,30 +34,35 @@ const CREW=(()=>{
  return{v:null,p:null,GAP,clear(){if(this.p&&this.p.hz&&WL.S&&WL.S.haz)WL.S.haz=WL.S.haz.filter(z=>z!==this.p.hz);this.v=this.p=null},
  /* off they go */
  call(c){const S=WL.S,b=spot(c,S),v=Object.assign(doll('hatch',c.drv==='bear'?'coon':'bear',{}),{k:'van'});this.clear();v.A=rgb('#ffc93c');v.B=WHT;v.L.grow=GROW;v.L.face='o';v.lamp=0;for(const w of v.w)w.sk=null;this.v=v;
-  const D=clamp(b.s-GAP-10,4,52),p=this.p=c.pit={t:0,on:0,al:0,b,s:b.s,d:b.d,sg:b.sg,D,u:0,m:[],T1:9,T2:9,T3:9,off:0,o:0,bz:0,hz:{s:b.s-GAP/2,d:b.d,r:3.1}};
-  /* the others can see that somebody is working there */if(S.haz)S.haz.push(p.hz);this.put(v,road(S,b.s-GAP-D,0),0,1/60);SFX.honk(c.x,c.z);if(!save.seen.crew){save.seen.crew=1;hint('The breakdown crew is on its way. That costs a heart',2.8);store()}},
+  const D=clamp(b.s-GAP-10,4,52),p=this.p=c.pit={t:0,on:0,al:0,s:b.s,d:b.d,sg:b.d<0?1:-1,b,D,u:0,m:[],T1:9,T2:9,T3:9,off:0,o:0,bz:0,hz:{s:b.s-GAP/2,d:b.d,r:3.1}};
+  /* the others can see that somebody is working there */if(S.haz)S.haz.push(p.hz);this.put(v,this.way(S,p,D),0,1/60);SFX.honk(c.x,c.z);if(!save.seen.crew){save.seen.crew=1;hint('The breakdown crew is on its way. That costs a heart',2.8);store()}},
+ /* its way: down the middle of the road, over to the side, over the rail with a hop if need be, and in behind the wreck. r: metres to go */
+ way(S,p,r){const b=p.b,s=Math.max(3,b.s-GAP-r),k=1-sst(1,24,r),d=b.d*k,q=road(S,s,d),i=q.i,a=Math.abs(d),l=d>0?S.lL[i]:S.lR[i],[tx,tz]=by(b,0,-GAP),w=1-sst(0,11,r),x=lerp(q.x,tx,w),z=lerp(q.z,tz,w),e=Math.max(sst(S.W[i]+S.K,S.W[i]+S.K+2,a),w);
+  return{x,z,i,h:q.h+angd(q.h,b.h)*w,y:lerp(q.y,hAt(S,x,z),e)+(Math.abs(b.d)>l?1.7*Math.exp(-(((a-l)/1.7)**2))*sst(0,3,r):0)}},
  /* the van at a place on the road, its nose turned by a */
  put(v,q,a,dt){const x=q.x,y=q.y+CH,z=q.z,dx=x-v.x,dz=z-v.z,l=Math.hypot(dx,dz),far=l>12;v.vx=far?0:dx/dt;v.vy=far?0:(y-v.y)/dt;v.vz=far?0:dz/dt;v.sp=far?40:l/dt;v.x=x;v.y=y;v.z=z;v.gy=q.y;v.hd=q.h+a;const S=WL.S,g=(S.hy[Math.min(S.n-1,q.i+1)]-S.hy[Math.max(0,q.i-1)])/(2*DS),w=[0,0,0,1];v.gx=Math.sin(q.h)*g;v.gz=Math.cos(q.h)*g;qAx(v.q,Math.cos(q.h),0,-Math.sin(q.h),-Math.atan(clamp(g,-.5,.5)));qAx(w,0,1,0,v.hd);mulQ(v.q,w);Body.prototype.rot.call(v)},
  tick(dt){const v=this.v,p=this.p;if(!v)return;const S=WL.S,c=G.me,t=p.t+=dt,L=v.L;v.lamp+=dt;
-  if(!p.on&&!p.off){/* where will it come to rest? */if(t<COME*.62){const q=spot(c,S,p.sg);p.s=damp(p.s,q.s,9,dt);p.d=p.sg*(S.W[Math.round(p.s/DS)]-1.75);p.hz.s=p.s-GAP/2;p.hz.d=p.d}const k=Math.exp(-1.7*dt);c.vx*=k;c.vz*=k}
+  if(!p.on&&!p.off){/* the wreck slides to a halt. Until it lies still nobody knows for sure where that will be, so the van keeps looking; at the end it has to know */const low=c.nc>0||c.dip>0||c.y-c.gy<1.1,k=Math.exp(-(low?t>COME*.3?9:3:1.6)*dt);c.vx*=k;c.vz*=k;if(low&&t>COME*.4)c.oy*=k;
+   if(t<COME*.94&&(c.x-(p.lx||0))**2+(c.z-(p.lz||0))**2>.09){p.lx=c.x;p.lz=c.z;const q=spot(c,S),f=p.b;p.go=q;if(Math.hypot(q.x-f.x,q.z-f.z)>12||q.off!==f.off)p.b=Object.assign({},q)}
+   if(p.go){const q=p.go,b=p.b,f=1-Math.exp(-16*dt);for(const n of ['x','y','z','s','d'])b[n]+=(q[n]-b[n])*f;b.h+=angd(b.h,q.h)*f;b.r=q.r;b.i=q.i;b.off=q.off}p.s=p.b.s;p.d=p.b.d;p.hz.s=p.s-GAP/2;p.hz.d=p.d}
   /* rushing in down the middle of the road, over to the side, and round with the tail. Later it leaves the way its nose points: back up the road */
   const u=clamp(t/COME,0,1),was=p.u;p.u=u;let r=p.D*Math.pow(1-u,1.85),a=Math.PI*sst(.44,1,u)*p.sg;if(p.off){const e=Math.max(0,t-p.T3-.95);r=9*e*e+3*e;a=Math.PI*p.sg}
-  const s=Math.max(3,p.s-GAP-r);this.put(v,road(S,s,p.d*(1-clamp(r/24,0,1)*(p.off?.75:1))),a,dt);const spin=u>.44&&u<1,ac=clamp((v.sp-(v.ps||v.sp))/dt,-60,60);v.ps=v.sp;L.spd=v.sp;
+  const s=Math.max(3,p.s-GAP-r);this.put(v,this.way(S,p,r),a,dt);const spin=u>.44&&u<1,ac=clamp((v.sp-(v.ps||v.sp))/dt,-60,60);v.ps=v.sp;L.spd=v.sp;
   lookTick(L,spin?-p.sg*24:0,ac*.5,dt);leanTick(L,spin?p.sg*.36:0,clamp(-ac*.0032,-.12,.2),dt,1.1);if(L.ft<=0)L.face='o';
   for(let i=0;i<4;i++){const w=v.w[i];w.r=(w.r+(spin?0:v.sp)*dt*2)%TAU;w.s=damp(w.s,spin&&i<2?-p.sg*.5:0,14,dt);if(spin||p.off&&t<p.T3+1.4&&i>1&&v.sp>1){const x=v.x+v.R[0]*(i%2?-1:1)*.95+v.R[2]*(i<2?1.3:-1.25),z=v.z+v.R[6]*(i%2?-1:1)*.95+v.R[8]*(i<2?1.3:-1.25),l=v.sp||1,mt=S.sf[clamp(s/DS|0,0,S.n-1)],Y=SPRAY[mt];if(w.cb!==mt){w.cb=mt;w.col=shade(S.pal[mt*4+Y.k[0]],Y.k[1])}SKID.mark(w,x,v.gy+.024,z,v.vz/l,-v.vx/l,Y.w+.05,w.col,Y.ty);if(chance(dt*26))PUFFS.add(x,v.gy+.3,z,v.vx*.2+rnd(-1,1),rnd(.6,1.6),v.vz*.2+rnd(-1,1),rnd(.8,1.3),Y.c||S.B.dust,rnd(.5,.8),.8)}else SKID.mark(w,0,0,0,0,0,0)}
   if(was<.44&&u>=.44)SFX.slip(v.x,v.z);
-  /* whatever lies about flies out of the way */if(was<.8&&u>=.8){const q=onRoad(S,p.s,p.d);for(const o of [v,q])for(const e of TH.near(o))if(!e.gone&&(e.x-o.x)**2+(e.z-o.z)**2<12){TH.kick(e);const l=Math.hypot(e.x-o.x,e.z-o.z)||1;e.vx+=(e.x-o.x)/l*9;e.vz+=(e.z-o.z)/l*9;e.vy+=5}}
+  /* whatever lies about flies out of the way */if(was<.8&&u>=.8){const q=p.b;for(const o of [v,q])for(const e of TH.near(o))if(!e.gone&&(e.x-o.x)**2+(e.z-o.z)**2<12){TH.kick(e);const l=Math.hypot(e.x-o.x,e.z-o.z)||1;e.vx+=(e.x-o.x)/l*9;e.vz+=(e.z-o.z)/l*9;e.vy+=5}}
   /* the others slide round it */for(const o of G.cars)if(o!==c&&!o.dead&&!o.boss&&!o.rd&&!o.lift&&o.nc)for(const q of p.off?[v]:p.on?[v,c]:u>.7?[v]:[]){const dx=o.x-q.x,dz=o.z-q.z,l=Math.hypot(dx,dz)||1;if(l<3.1&&Math.abs(o.y-q.y)<2){o.x+=dx/l*(3.1-l)*.35;o.z+=dz/l*(3.1-l)*.35;const n=o.vx*dx/l+o.vz*dz/l;if(n<0){o.vx-=dx/l*n*.8;o.vz-=dz/l*n*.8}}}
   if(p.off){p.o=Math.max(0,p.o-dt*3.4);if(t>p.T3+3||t>p.T3+1.2&&!VIEW.has(v.x,v.z,7))this.clear();return}
   if(!p.on){if(u>=1)this.hook(c,p,S);return}this.work(c,p,S,dt)},
  /* it stands, and the hook flies out */
- hook(c,p,S){const v=this.v,b=p.b=onRoad(S,p.s,p.d),D=Math.hypot(b.x-c.x,b.z-c.z);b.s=p.s;b.d=p.d;p.on=1;Object.assign(p,{x0:c.x,y0:c.y,z0:c.z,q0:c.q.slice(),dist:D,wet:c.dip>0,cA:rgb(c.A),cB:rgb(c.B)});p.T1=COME+.16+clamp(.34+D*.014,.34,.85);p.T2=p.T1+WORK;p.T3=p.T2+FALL;v.L.sqv-=5;v.L.face='h';v.L.ft=1;SFX.land(.5,v.x,v.z);SFX.magnet(v.x,v.z);buzz(16);for(let i=0;i<7;i++)puff(v.x+rnd(-1.6,1.6),v.gy+.2,v.z+rnd(-1.6,1.6),rnd(.8,1.4),S.B.dust,.5,3);
+ hook(c,p,S){const v=this.v,b=p.b,D=Math.hypot(b.x-c.x,b.z-c.z);p.on=1;Object.assign(p,{x0:c.x,y0:c.y,z0:c.z,q0:c.q.slice(),dist:D,wet:c.dip>0,cA:rgb(c.A),cB:rgb(c.B)});p.T1=COME+.16+clamp(.34+D*.014,.34,.85);p.T2=p.T1+WORK;p.T3=p.T2+FALL;v.L.sqv-=5;v.L.face='h';v.L.ft=1;SFX.land(.5,v.x,v.z);SFX.magnet(v.x,v.z);buzz(16);for(let i=0;i<7;i++)puff(v.x+rnd(-1.6,1.6),v.gy+.2,v.z+rnd(-1.6,1.6),rnd(.8,1.4),S.B.dust,.5,3);
   c.loose=c.tum=c.gut=c.held=c.lat=c.out=c.sprg=c.flipT=c.wt=c.dip=c.flF=c.flR=0;c.s=b.s;c.i=b.i;c.d=b.d;c.L.sqv+=5;if(p.wet)c.dry=1.6},
  /* it hangs on the hook. Nobody but the crew moves it now */
  work(c,p,S,dt){const t=p.t,b=p.b,k=clamp((t-COME-.14)/(p.T1-COME-.14),0,1),e=es(k),pr=clamp((t-p.T1)/WORK,0,1),fall=t>p.T2?Math.min(1,(t-p.T2)/FALL):0,w=[0,0,0,1],sw=t<p.T2?Math.sin(t*9)*.09*Math.exp(-Math.max(0,t-p.T1)*2.2)*k:0;
-  c.x=lerp(p.x0,b.x,e);c.z=lerp(p.z0,b.z,e);c.y=lerp(p.y0,b.y+CH+HOLD*(1-fall*fall),es(k*1.25))+Math.sin(Math.PI*Math.pow(k,.8))*Math.min(3.2,.3+p.dist*.13);qAx(c.q,Math.sin(b.h),0,Math.cos(b.h),sw);qAx(w,0,1,0,b.h);mulQ(c.q,w);
+  c.x=lerp(p.x0,b.x,e);c.z=lerp(p.z0,b.z,e);c.y=lerp(p.y0,b.y+CH+HOLD*(1-fall*fall),es(k*1.25))+(p.dist>1?Math.sin(Math.PI*Math.pow(k,.8))*Math.min(3.2,p.dist*.17):0);qAx(c.q,Math.sin(b.h),0,Math.cos(b.h),sw);const yaw=b.h+angd(b.h,b.r)*fall;qAx(w,0,1,0,yaw);mulQ(c.q,w);
   if(k<1){const a=p.q0,q=c.q,n=a[0]*q[0]+a[1]*q[1]+a[2]*q[2]+a[3]*q[3]<0?-1:1;for(let i=0;i<4;i++)q[i]=a[i]*n*(1-e)+q[i]*e;const m=1/(Math.hypot(q[0],q[1],q[2],q[3])||1);for(let i=0;i<4;i++)q[i]*=m}c.rot();
-  c.vx=c.vy=c.vz=c.ox=c.oy=c.oz=c.sp=c.beta=c.sk=c.slipK=c.dr=c.turn=c.airT=c.fall=c.og=0;c.nc=0;c.hd=c.vd=c.aim=b.h;c.gy=hAt(S,c.x,c.z);c.gx=c.gz=0;for(const q of c.w)q.c=damp(q.c,-.16,9,dt);
+  c.vx=c.vy=c.vz=c.ox=c.oy=c.oz=c.sp=c.beta=c.sk=c.slipK=c.dr=c.turn=c.airT=c.fall=c.og=0;c.nc=0;c.hd=c.vd=c.aim=yaw;c.gy=hAt(S,c.x,c.z);c.gx=c.gz=0;for(const q of c.w)q.c=damp(q.c,-.16,9,dt);
   /* health, paint and dents come back bit by bit */if(pr>0){const q=sst(0,1,pr);c.hp=Math.max(1,c.st.hp*MEND*q);c.fixT=G.time;if(c.dA){c.A=mixA(p.cA,rgb(c.dA),q);c.B=mixA(p.cB,rgb(c.dB),q)}c.dl=Math.round(lerp(7,dentsOf(MEND),q));/* and it gets a wash */c.mud=damp(c.mud,0,3,dt);c.snw=damp(c.snw,0,3,dt)}
   WHEEL.forEach(([i,at],j)=>{if(p.m[j]||t<p.T1+at)return;p.m[j]=1;const o=c.w[i];o.off=0;o.sk=null;o.r=rnd(0,6);const W=CARS[c.k].wh,q=by(b,(i%2?-1:1)*W.x,i<2?W.f:W.b),y=b.y+.9;c.L.sqv+=3;c.L.trv+=(i%2?1:-1)*1.5;star(q[0],y,q[1],22,'#ffd23f');sparks(q[0],y,q[1],0,0,7,b.y);SFX.clunk(6,q[0],q[1]);if(j===0||j===2)SFX.bolt();buzz(12);if(j===1){c.off.sp=0;c.L.sqv+=2}if(j===2)c.off.bf=0;if(j===3)p.al=1});
   /* hammering: sparks and a loose screw */if(pr>0&&pr<.94&&chance(dt*17)){const o=chance(.5)?1:-1,q=by(b,o*1.05,(pr<.52?-1:1)*1.05+rnd(-.4,.4));sparks(q[0],b.y+rnd(.6,1.2),q[1],0,0,3,b.y);if(chance(.3))BITS.add(0,q[0],b.y+1,q[1],rnd(-4,4),rnd(3,7),rnd(-4,4),.15,STL,.8,{h:b.y})}

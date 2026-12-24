@@ -35,6 +35,7 @@ const tagIn=sc=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),TAGM);m.frust
 
 /* everything only your car has. Called right after drawCar, while _c still holds the body. o: the car as it is saved */
 function drawOwn(S,c,o,dt){const L=c.L,f=L.fl,g=c.gy||0,gx=c.gx||0,gz=c.gz||0,T=U.T.value,A=c.A,add=(k,geo,m,x)=>{mMul(_t,_c,m);S.get('o'+k,geo,x||4,{sh:0,push:.05}).add(_t,A,0,f,g,gx,gz)};
+ if(c.cov){if(S.tag)S.tag.visible=false;return}
  /* in the hands of the crew it comes back to life */const gone=c.dead&&!(c.pit&&c.pit.al),tg=S.tag||(S.tag=tagIn(S.sc||scene));tg.visible=!gone;if(!gone){{const pl=c.parts&&c.parts.plow?1:0,tf=o.pt===1?1:0,nb=!pl&&(c.off&&c.off.bf||c.hng&1)?1:0,k=c.k+pl+tf+nb;if(tg.k!==k){tg.k=k;tg.geometry=tagGeo(c.k,pl,tf,nb)}}TAGM.uniforms.M.value=tagTex(o.n,o.no,o.pt===1?(A[0]*.3+A[1]*.6+A[2]*.1>.3?'#1d1a2c':'#fbf8ff'):'');tg.matrix.set(_c[0],_c[1],_c[2],_c[3],_c[4],_c[5],_c[6],_c[7],_c[8],_c[9],_c[10],_c[11],0,0,0,1);tg.matrixWorld.copy(tg.matrix)}
  o.scars.forEach(s=>{const p=spotOf(c.k,s.i);mE(_l,p[0],p[1]-CH,p[2],0,s.i*1.3,p[3],1.2);add('sc'+s.k,()=>merge(SCARG[s.k]()),_l,8)});
  for(let i=0;i<Math.min(9,o.wins);i++)for(const m of [1,-1]){mE(_l,m*(SIDE[c.k]+.01),1.03-CH,.62-i*.19,0,0,-m*HP);add('st',STARG,_l,20)}
