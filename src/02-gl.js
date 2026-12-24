@@ -22,6 +22,8 @@ uniform float T;
 uniform vec4 CAR[8];
 #endif
 vec3 dn;
+#ifdef PART
+${HANGF}#endif
 vec3 wp(vec3 p,vec3 n){
 #ifdef POSE
 /* sn.w: 1 left arm, 2 right arm, 3 left leg, 4 right leg. iP: arm angles, leg swing */
@@ -30,7 +32,7 @@ if(sn.w>.5){float a=sn.w<1.5?iP.x:sn.w<2.5?iP.y:sn.w<3.5?iP.z:-iP.z;vec3 o=sn.w<
 #ifdef PART
 /* sn.w: 5 front bumper, 6 wing, 7 shelf: there or not, one bit each in iB.w. 8 and 9 are the ears, turned about their root PV; how far, for both, is packed into iB.w */
 if(sn.w>7.5){float u=floor(iB.w/1000.),e=(sn.w<8.5?u:iB.w-u*1000.)*.01-2.,g=sn.w<8.5?1.:-1.,r=-g*(PV.w+abs(e)*.12),c=cos(r),s=sin(r);p=vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);c=cos(e);s=sin(e);p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z)+vec3(PV.x*g,PV.yz);n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}
-else if(sn.w>4.5&&mod(floor(mod(iB.w,8.)/exp2(floor(sn.w-4.5))+.01),2.)<.5)p=vec3(0.,1e5,0.);
+else if(sn.w>4.5){if(mod(floor(mod(iB.w,8.)/exp2(floor(sn.w-4.5))+.01),2.)<.5)p=vec3(0.,1e5,0.);else if(sn.w<6.5)hang(sn.w,p,n);}
 #endif
 vec4 q=vec4(p,1.);vec3 w=vec3(dot(iM0,q),dot(iM1,q),dot(iM2,q));
 #ifdef SWAY
@@ -43,24 +45,27 @@ dn=vec3(dot(iM0.xyz,n),dot(iM1.xyz,n),dot(iM2.xyz,n));return w;}
 `;
 const VS=VSH+`uniform float SNO;varying vec4 vC;varying vec3 vN,vW;varying float vF,vS;
 #ifdef PART
-varying vec3 vA,vB,vP,vM,vQ;varying vec2 vD;varying float vK;
+uniform vec3 L;varying vec3 vA,vB,vP,vM,vQ,vL;varying vec2 vD;varying float vK;varying vec4 vE;
 #endif
 /* cars (iS.w), smoke (iS.y) and whatever says so (iB.w) stay clean */
 void main(){vec3 w=wp(position,normal);vN=dn;vW=w;float s=aCol.a;vS=SNO*step(iS.w,.5)*step(iS.y,4.)*step(iB.w,.5);vF=iA.a;
 #ifdef PART
 /* a pattern (see PATF): iB.w holds the loose parts, then the pattern, then its belt line. sn.w 4 is enamel that only takes paint when there is a pattern; a tofu car has a painted bumper too */
-{float u=floor(iB.w/8.+.01),i=mod(u,16.);if(i>.5&&s<.5&&(abs(sn.w-4.)<.5||i<1.5&&abs(sn.w-5.)<.5))s=1.;vK=s>.5&&s<2.5&&sn.w<6.5?i:0.;vA=iA.rgb*aCol.rgb;vB=iB.rgb*aCol.rgb;vP=position+vec3(0.,.62-floor(u/16.)*.01,0.);vM=normal;}
+{float u=floor(iB.w/8.+.01),i=mod(u,16.);if(i>.5&&s<.5&&(abs(sn.w-4.)<.5||i<1.5&&abs(sn.w-5.)<.5))s=1.;vK=s>.5&&s<2.5&&sn.w<6.5?i:0.;vA=iA.rgb*aCol.rgb;vB=iB.rgb*aCol.rgb;vP=position+vec3(0.,.62-mod(floor(u/16.),128.)*.01,0.);vM=normal;}
+/* how battered it is (01-2-dent.js), and the light as the car sees it. sn.w 3 is glass, 2 is nothing that dents */
+{float u=dmg_();vE=vec4(abs(sn.w-2.)<.5?0.:mod(u,8.)/7.,mod(floor(u/32.),2.)*2.-1.,floor(u/64.),abs(sn.w-3.)<.5?1.:0.);vL=vec3(dot(vec3(iM0.x,iM1.x,iM2.x),L),dot(vec3(iM0.y,iM1.y,iM2.y),L),dot(vec3(iM0.z,iM1.z,iM2.z),L));}
 /* what sticks to the car comes along with the flash: mud and snow, eight steps each */{float k=floor(iA.a*.5+.001);vF=iA.a-2.*k;vD=vec2(mod(k,8.),floor(k/8.+.01))/7.;vQ=position;}
 #endif
 vC=vec4(s<.5?aCol.rgb:s<1.5?iA.rgb*aCol.rgb:s<2.5?iB.rgb*aCol.rgb:s<3.5?aCol.rgb:iB.rgb,s);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 /* flat paint in two tones: slot 3 and 4 are lamps, they ignore shade and night */
 const FS=`uniform vec3 L,SH,TN,FG;uniform vec2 FR;uniform float GY;varying vec4 vC;varying vec3 vN,vW;varying float vF,vS;
 #ifdef PART
-varying vec3 vA,vB,vP,vM,vQ;varying vec2 vD;varying float vK;
-${PATF}#endif
+varying vec3 vA,vB,vP,vM,vQ,vL;varying vec2 vD;varying float vK;varying vec4 vE;
+${PATF}${DENTF}#endif
 void main(){vec3 N=normalize(vN);float d=dot(N,L),e=fwidth(d)+.002;vec3 c=vC.rgb;
 #ifdef PART
 vec3 g=fwidth(vP);if(vK>.5)c=mix(vA,vB,pat(floor(vK+.5),vP,vM,g));
+if(vE.x>.05&&vC.a<2.5)c=dent(c,vQ,vM,normalize(vL),vE,(g.x+g.y+g.z)*.4+.002);
 if(vC.a<2.5&&vD.x+vD.y>.05){float n=sin(vQ.x*5.1+vQ.z*3.2)*sin(vQ.y*6.7+vQ.x*2.1+1.)+.6*sin(vQ.z*7.3+vQ.y*4.)*sin(vQ.x*8.1-vQ.z*2.),h=vQ.y+.62,q=(g.x+g.y+g.z)*.8+.004;
 /* mud climbs up from the wheels, in splashes */if(vD.x>.05){float k=vD.x*1.02+.12+n*.2-h;k=max(k,(vD.x*1.5+.1-h)*step(.62,n)*2.);c=mix(c,mix(vec3(.46,.32,.22),vec3(.36,.24,.17),step(.18,n)),smoothstep(-q,q,k));}
 /* snow settles from above */if(vD.y>.05)c=mix(c,vec3(.955,.975,1.),smoothstep(.57,.63,N.y-(1.-vD.y)*.46+n*.09));}

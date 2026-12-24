@@ -1,4 +1,4 @@
-/* ---------- the instruments: a rev counter and a little planet, toys like everything else here ----------
+/* ---------- the instruments: a rev counter, a little planet and a health bar, toys like everything else here ----------
    They hang in front of the race on a sheet of their own, drawn with as many dots as the screen really has: what you read at a glance has to be sharp, even when the race behind it saves dots.
    Paint as on the buttons and in the fields: thick black edge with a heavy foot, flat colour, one hard shade. But every piece stands at its own depth in front of a camera, so when the whole thing tilts
    the pieces slide over each other, and you see how thick they are.
@@ -56,7 +56,7 @@ const vec3 INK=${INKV};`;
  const FIRE=new Heap(GA,80,[['position',3],['q',2],['a',2],['c',3]],new THREE.ShaderMaterial(Object.assign({},PRE,{uniforms:{T:TM},vertexShader:'attribute vec2 q,a;attribute vec3 c;varying vec2 v,k;varying vec3 w;void main(){v=q;k=a;w=c;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform float T;varying vec2 v,k;varying vec3 w;float tear(vec2 p){float t=clamp((p.y+.38)/1.3,0.,1.),w=p.y<-.38?sqrt(max(0.,.36-(p.y+.38)*(p.y+.38))):.6*(1.-t*t*(.55+.45*t));return min(w-abs(p.x),min(p.y+.98,.92-p.y));}void main(){vec2 p=v;p.x=p.x*1.25+sin(v.y*3.2-T*13.+k.x)*.12*(v.y+.9);float n=k.y,d=n<.5?tear(p):n<1.5?tear(p*1.02)-.15:n<2.5?tear((p+vec2(0.,.2))/.66)*.66:tear((p+vec2(0.,.42))/.4)*.4,a=clamp(.5+d/max(fwidth(d),.001),0.,1.);gl_FragColor=vec4(w*a,a);}'})));
  const PAL=[['#ff9f1c','#ffd23f','#ffffff'],['#ff9f1c','#ffd23f','#ffffff'],['#ff4757','#ff9f1c','#ffe27a'],['#8a55e0','#b98aff','#efe2ff']].map(p=>['#111111',...p].map(rgb));
- /* the bar your slides fill, a health bar bent round the clock. Two notches: from there on the nitro is better */
+ /* the bar your slides fill, bent round the clock. Two notches: from there on the nitro is better */
  const DISC=(r)=>`vec4 art(vec2 q){return vec4(INK,1.)*cov(length(q)-${r});}`,BAR=`vec4 art(vec2 q){return vec4(INK,1.)*cov(arc(q,${RB.toFixed(2)},0.,1.)-.118);}`;
  GA.thick(-.27,-.1,3,2.8,BAR,{},-.05);
  GA.add(-.08,0,0,2.8,2.8,`uniform float f;uniform vec3 C;vec4 art(vec2 q){float r=length(q),t=turn(q),d=arc(q,${RB.toFixed(2)},0.,1.),e=arc(q,${RB.toFixed(2)},0.,clamp(f,0.,1.));vec4 c=vec4(INK,1.)*cov(d-.118);c=lay(c,${glv('#3a3352')},cov(d-.058));if(f>.004){c=lay(c,C,cov(e-.058));c=lay(c,mix(C,vec3(1.),.5),cov(max(e-.03,abs(r-${(RB+.026).toFixed(3)})-.012)));}
@@ -76,11 +76,17 @@ k=clamp(floor(t*8.+.5),0.,8.)/8.;s=(t-k)*A15*r;c=lay(c,INK,cov(max(abs(s)-.026,a
 
  /* ================ the planet ================
     One unit is the ball */
- const GB=new Dial(2.8,7),bu={hp:F(1),lag:F(1),low:F()},SUN=V3(-.5,.62,.6).normalize(),BL=new THREE.Group(),bs={C1:V(),C2:V(),O:{value:new THREE.Matrix3()},L:{value:SUN}},BT=.075;
+ const GB=new Dial(2.8,7),SUN=V3(-.5,.62,.6).normalize(),BL=new THREE.Group(),bs={C1:V(),C2:V(),O:{value:new THREE.Matrix3()},L:{value:SUN}},BT=.075;
  const RV='attribute vec2 es;varying vec2 v;varying float f;uniform float S0,A,B;void main(){v=es;float d=es.y-S0;f=d>0.?1.-smoothstep(A*.8,A,d):1.-smoothstep(B*.75,B,-d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
- /* health is the bar round it */
- GB.thick(-.5,-.36,3,2.8,BAR,{},-.05);
- const bRing=GB.add(-.34,0,0,2.8,2.8,`uniform float hp,lag,low;vec4 art(vec2 q){float r=length(q),d=arc(q,${RB.toFixed(2)},0.,1.);vec4 c=vec4(INK,1.)*cov(d-.118);c=lay(c,${glv('#3a3352')},cov(d-.058));vec3 k=mix(${glv('#ff4757')},${glv('#ffd23f')},low);if(lag>.004)c=lay(c,vec3(1.),cov(arc(q,${RB.toFixed(2)},0.,lag)-.058));if(hp>.004){float e=arc(q,${RB.toFixed(2)},0.,hp);c=lay(c,k,cov(e-.058));c=lay(c,mix(k,vec3(1.),.45),cov(max(e-.03,abs(r-${(RB+.026).toFixed(3)})-.012)));}return c;}`,bu);
+ /* ================ health ================
+    A bar, as in Walled City Brawl. One unit is the planet's. It begins behind the planet and runs out to the right; held upright there is no room for that, and it lies under the planet. Green, amber, red: the colour changes where the car
+    changes (DMG, 01-2-dent.js), and that is what the two notches mark. hp: how much is left, lag: what a knock has just taken, in white, H: half as long as all of it, X: where the health begins, fl: a flash */
+ const GH=new Dial(3.2,10),hu={hp:F(1),lag:F(1),H:F(2),X:F(-1),C:V(.36,.82,.42),fl:F()},BX='uniform float H;float bx(vec2 q,vec2 h,float r){vec2 d=abs(q)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}';
+ for(let i=0;i<4;i++)GH.add(-.34+i*.09,0,0,6.2,.9,BX+'vec4 art(vec2 q){return vec4(INK,1.)*cov(bx(q,vec2(H,.36),.21));}',hu).position.y=-.02*(3-i);
+ GH.add(0,0,0,6.2,.9,BX+`uniform float hp,lag,X,fl;uniform vec3 C;vec4 art(vec2 q){vec4 c=vec4(INK,1.)*cov(bx(q,vec2(H,.36),.21));float w=H-.115-X,u=q.x-X,d=bx(q-vec2(X+w*.5,0.),vec2(w*.5,.245),.115),f=max(d,u-hp*w);c=lay(c,${glv('#3a3352')},cov(d));c=lay(c,vec3(1.),cov(max(d,u-lag*w)));
+if(hp>.002){c=lay(c,C*vec3(.72,.66,.78),cov(f));c=lay(c,C,cov(max(f,-q.y-.075)));c=lay(c,mix(C,vec3(1.),.6),cov(max(f+.055,abs(q.y-.15)-.026)));}if(lag<.995)c=lay(c,INK,cov(max(d,abs(u-lag*w)-.02)));
+for(int i=0;i<2;i++){float m=i==0?${DMG[1].toFixed(3)}:${DMG[0].toFixed(3)};c=lay(c,INK,cov(max(abs(u-m*w)-.02,max(d,q.y+.1))));}return vec4(mix(c.rgb,vec3(c.a),fl),c.a);}`,hu);
+ const hTx=new Text(GH,90),HPC=['#4fd06a','#ffb02e','#ff4757'];
  /* what stands on the planet is drawn flat and faces you: trees, and a pin for everybody. a: foot and head, b: how big, what it is */
  const SPR2=`varying vec2 p;varying vec4 k;varying vec3 b,w;float px;float cov(float d){return clamp(.5-d/px,0.,1.);}vec4 lay(vec4 a,vec3 c,float k){return vec4(a.rgb*(1.-k)+c*k,a.a+k*(1.-a.a));}float seg(vec2 q,vec2 a,vec2 b){vec2 d=b-a;return distance(q,a+d*clamp(dot(q-a,d)/max(dot(d,d),1e-5),0.,1.));}
 const vec3 INK=${INKV},SH=${glv('#a89ed1')};
@@ -134,11 +140,13 @@ vec4 art(vec2 q){float r=length(q);vec3 n=vec3(q,sqrt(max(.0001,1.-r*r)));float 
 
  /* ================ what they show ================ */
  const Z={rv:0,th:13,pop:0,popT:0,front:0,gear:0,sx:0,sy:0,sxv:0,syv:0,lag:1,pos:0,flip:0,hit:0,sp:0,gp:0},spring=(k,to,w,z,dt)=>{Z[k+'v']+=((to-Z[k])*w*w-2*z*w*Z[k+'v'])*dt;Z[k]+=Z[k+'v']*dt};let ready=0,tc=[1,.82,.25],posT='',sufT='',tagT='',heartT='',posC='#ffffff';
- const D={GA,GB,Z,HR,on:false,/* where they hang, in page pixels: middle and unit */
- lay(){const s=VW>VH?clamp(VH/520,.84,1.36):clamp(VW/390,.86,1.5),k=VW+'x'+VH+'x'+(ECO?1:0);if(this.k===k)return this;this.k=k;const cs=getComputedStyle(document.documentElement),e=n=>parseFloat(cs.getPropertyValue(n))||0,sl=e('--sl'),sr=e('--sr'),st=e('--st');this.R=48*s;this.r=42*s;this.gx=VW-sr-this.R*1.6-4;this.gy=st+this.R*1.52+4;this.bx=sl+this.r*1.36+8;this.by=st+this.r*1.36+8;this.s=s;this.H=Math.ceil(Math.max(this.gy+this.R*1.85,this.by+this.r*1.95));
+ const D={GA,GB,GH,Z,HR,HPC,on:false,/* where they hang, in page pixels: middle and unit */
+ lay(){const s=VW>VH?clamp(VH/520,.84,1.36):clamp(VW/390,.86,1.5),k=VW+'x'+VH+'x'+(ECO?1:0);if(this.k===k)return this;this.k=k;const cs=getComputedStyle(document.documentElement),e=n=>parseFloat(cs.getPropertyValue(n))||0,sl=e('--sl'),sr=e('--sr'),st=e('--st');this.R=48*s;this.r=42*s;this.gx=VW-sr-this.R*1.6-4;this.gy=st+this.R*1.52+4;this.bx=sl+this.r*1.36+8;this.by=st+this.r*1.36+8;this.s=s;
+  /* the health bar: level with the buttons, from behind the planet almost up to them; or under the planet. he: where one can begin to see it. foot: below that, everything on the left is free */{const r=this.r,w=VW>VH,hy=this.hy=w?st+8+Math.max(20,r*.41):this.by+r*2.2,dy=(this.by-hy)/r,x0=w?this.bx+r*.15:sl+9,x1=w?Math.min(VW/2-98,x0+r*5.6):Math.min(VW*.47,x0+r*4.4);this.hx=(x0+x1)/2;const h=hu.H.value=(x1-x0)/2/r;this.he=w?(this.bx-this.hx)/r+Math.sqrt(Math.max(0,1.2-dy*dy)):-h+.06;hu.X.value=this.he+(w?.86:.74);this.foot=Math.round(hy+r*.42+8);const D=document.documentElement.style;D.setProperty('--hf',this.foot+'px');/* and the same for the rev counter on the right */D.setProperty('--gf',Math.round(this.gy+this.R*1.68)+'px')}
+  this.H=Math.ceil(Math.max(this.gy+this.R*1.85,this.by+this.r*1.95,this.hy+this.r*.6));
   if(own){HR.setPixelRatio(Math.min(devicePixelRatio||1,ECO?2:3));HR.setSize(VW,this.H,false);cv.style.height=this.H+'px'}return this},
- prep(){if(ready)return;ready=1;sheet();if(own&&!this.warm){this.warm=1;HR.compile(GA.sc,GA.cm);HR.compile(GB.sc,GB.cm)}},
- stage(S){if(S!==stg)roll(S);Z.front=0;Z.lag=1;Z.pos=0},
+ prep(){if(ready)return;ready=1;sheet();if(own&&!this.warm){this.warm=1;HR.compile(GA.sc,GA.cm);HR.compile(GB.sc,GB.cm);HR.compile(GH.sc,GH.cm)}},
+ stage(S){if(S!==stg)roll(S);Z.front=0;Z.pos=0;/* it shows what is there, and drops nothing */const c=G.me;Z.hn=undefined;Z.hb=0;Z.lag=hu.hp.value=hu.lag.value=c?clamp(c.hp/c.st.hp,0,1):1;Z.hit=0;Z.hc=rgb(HPC[c?c.bad:0])},
  /* a knock: they swing on their hooks */knock(x,y){Z.sxv+=x;Z.syv+=y},
  pop(){Z.popT=.2},
  tick(dt){const c=G.me;if(!c)return;TM.value+=dt;for(let n=Math.ceil(dt/.012),h=dt/n;n--;){spring('sx',clamp(-c.lat*.0045,-.16,.16),13,.4,h);spring('sy',clamp((c.az||0)*.004,-.14,.14),13,.4,h)}
@@ -146,9 +154,9 @@ vec4 art(vec2 q){float r=length(q);vec3 n=vec3(q,sqrt(max(.0001,1.-r*r)));float 
   /* nitro */const go=c.bt>0&&c.bst>.05,q=go?clamp(c.bt/(c.b0||1),0,1):c.ch,full=!go&&c.tier>2;if(go&&!Z.go){Z.popT=.26;Z.amt=Z.lastq||q}Z.go=go;if(!go)Z.lastq=c.ch;const f=go?q*(Z.amt||1):q;gu.f.value=f;/* fire runs round the bar when it is full, and back again as it burns */Z.front=go?f:full?Math.min(1.06,Z.front+dt*6):Math.max(0,Z.front-dt*8);Z.tier=go?Math.max(1,c.bp||c.nit||1):c.tier;
   const col=rgb(TIERC[clamp(Math.round(go?Z.tier:c.tier||1),1,3)]);tc=tc.map((k,i)=>damp(k,col[i],16,dt));gu.C.value.set(...tc);Z.w=damp(Z.w||0,Z.front>.02?go?1.12:1:0,10,dt);
   Z.th=damp(Z.th,13+12*Math.min(1.54,v/130)+9*c.bst,go?11:7,dt);
-  /* place, health, hearts */const hp=clamp(c.hp/c.st.hp,0,1);if(hp<bu.hp.value-.005)Z.hit=1;bu.hp.value=hp;Z.lag=hp>Z.lag?hp:damp(Z.lag,hp,Z.hit>0?.4:5,dt);Z.hit=Math.max(0,Z.hit-dt*1.6);bu.lag.value=Z.lag;bu.low.value=hp<.3?.5+.5*Math.sin(G.rt*13):0;
+  /* place, health, hearts */const hp=clamp(c.hp/c.st.hp,0,1);if(hp<hu.hp.value-.005)Z.hit=1;hu.hp.value=hp;Z.lag=hp>Z.lag?hp:damp(Z.lag,hp,Z.hit>0?.4:5,dt);Z.hit=Math.max(0,Z.hit-dt*1.6);hu.lag.value=Z.lag;hu.fl.value=Z.hit>.86?.75:0;{const k=rgb(HPC[c.dead?c.pit&&c.pit.on?badOf(hp,0):2:c.bad]),p=c.bad>1&&!c.dead?.32*(.5+.5*Math.sin(G.rt*9)):0;Z.hc=(Z.hc||k).map((v,i)=>damp(v,k[i],9,dt));hu.C.value.set(...Z.hc.map(v=>v+(1-v)*p))}
   const P=G.kind==='race'||G.kind==='laps'||G.kind==='battle';if(P){const p=G.pos,cut=p<=G.cut;if(p!==Z.pos&&Z.pos)Z.flip=1;Z.pos=p;posT=String(p);sufT=p===1?'ST':p===2?'ND':p===3?'RD':'TH';tagT=G.S.circ?'LAP '+G.lap+'/'+G.S.circ.laps:'TOP '+G.cut;posC=p===1?'#ffd23f':cut?'#ffffff':'#ff6b6b';const k=rgb(cut?'#8df5b4':'#ffffff');pill.C.value.set(k[0],k[1],k[2])}
-  else{const m=Math.max(0,G.S.end*DS-c.s);posT=m>=1000?(m/1000).toFixed(1):String(Math.ceil(m/10)*10);sufT=m>=1000?'KM':'M';tagT='TO GO';posC='#ffffff';pill.C.value.set(1,1,1)}Z.flip=Math.max(0,Z.flip-dt*4);heartT=String(G.hearts===undefined?3:G.hearts)},
+  else{const m=Math.max(0,G.S.end*DS-c.s);posT=m>=1000?(m/1000).toFixed(1):String(Math.ceil(m/10)*10);sufT=m>=1000?'KM':'M';tagT='TO GO';posC='#ffffff';pill.C.value.set(1,1,1)}Z.flip=Math.max(0,Z.flip-dt*4);{const n=G.hearts===undefined?3:G.hearts;/* one more, or one less: it jumps */if(Z.hn!==undefined&&n!==Z.hn)Z.hb=1;Z.hn=n;Z.hb=Math.max(0,(Z.hb||0)-dt*1.7);heartT=String(n)}},
 
  /* lay every loose piece out again */
  build(){const c=G.me,t=TM.value;
@@ -165,8 +173,9 @@ vec4 art(vec2 q){float r=length(q);vec3 n=vec3(q,sqrt(max(.0001,1.-r*r)));float 
   O.sort((a,b)=>a.z-b.z);for(const s of O)stand(s.z<.14?SBACK:SFRONT,s);SBACK.end();SFRONT.end();
   /* place in front of it, how many must go through under it, hearts where the health bar begins */const fl=Z.flip>0?Math.sin(Z.flip*Math.PI):0,ph=posT.length>2?.56:posT.length>1?.76:.98,X=posT.length>1?.36:.42,pw=bTx.wide(posT,ph),py=-.97;bTx.put(posT,X,py,.62+.5*fl,ph*(1+.16*fl),0,posC,.12,.2);bTx.put(sufT,X+pw+.09,py+ph-.27,.56,.27,0,posC,.2,.12);
   const tw=bTx.wide(tagT,.215),tx=.3+tw/2+.12;pill.W.value=tw/2+.02;bPill.u.Q.value.set(tx,-1.325,tw+.7,.6);bTx.put(tagT,tx,-1.43,.502,.215,.5,BLK,0);
-  const low=bu.hp.value<.3,bt=low?Math.max(0,Math.sin(G.rt*9))*.16:Z.hit*.22;bHeart.scale.setScalar(1+bt);bHeart.position.set(-.16,-1.17,.42);bTx.put(heartT,-.165,-1.17-.1*(1+bt),.45,.27*(1+bt),.5,'#ffffff',.2);bTx.end()},
+  const low=c.bad>1,bt=(low?Math.max(0,Math.sin(G.rt*9))*.16:Z.hit*.22)+Math.sin((Z.hb||0)*Math.PI)*.75;bHeart.scale.setScalar(1+bt);bHeart.position.set(-.16,-1.17,.42);bTx.put(heartT,-.165,-1.17-.1*(1+bt),.45,.27*(1+bt),.5,'#ffffff',.2);bTx.end();
+  /* health: its name and how much there is. A knock makes it jump, and when it is low it trembles */const hj=Z.hit>0?Math.sin(Z.hit*Math.PI):0,x1=hu.H.value-.24;GH.g.scale.setScalar(1+.07*hj);GH.g.rotation.set(Z.sy*.7,.13+Z.sx*.6,Z.sx*.2+hj*.035*Math.sin(G.rt*47)+(c.bad>1&&!c.dead?.008*Math.sin(G.rt*31):0));hTx.put('HP',(this.he+hu.X.value)/2,-.155,.05,.33,.5,'#ffffff',0);hTx.put(Math.ceil(Math.max(0,c.hp)),x1,-.165,.2,.37,1,'#ffffff',.17);hTx.end()},
  /* draw both. A still picture need not be drawn again */
- show(){if(own){const v=this.on?'visible':'hidden';if(cv.style.visibility!==v)cv.style.visibility=v}if(!this.on)return;this.lay();this.prep();this.build();const H=own?this.H:VH;if(own){HR.setScissorTest(false);HR.clear()}else HR.clearDepth();GA.draw(this.gx,this.gy,this.R,H);GB.draw(this.bx,this.by,this.r,H);if(!own)HR.setViewport(0,0,VW,VH)}};
+ show(){if(own){const v=this.on?'visible':'hidden';if(cv.style.visibility!==v)cv.style.visibility=v}if(!this.on)return;this.lay();this.prep();this.build();const H=own?this.H:VH;if(own){HR.setScissorTest(false);HR.clear()}else HR.clearDepth();GA.draw(this.gx,this.gy,this.R,H);GH.draw(this.hx,this.hy,this.r,H);GB.draw(this.bx,this.by,this.r,H);if(!own)HR.setViewport(0,0,VW,VH)}};
  /* made ready while you look at the title, once the letters have arrived */const warm=()=>{ready=0;gNum.done=0;setTimeout(()=>D.prep(),350)};if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(warm,warm);else warm();
  return D})();

@@ -27,7 +27,7 @@ function mSeg(o,ax,ay,az,bx,by,bz,sx,sy,sz){let x=ax-bx,y=ay-by,z=az-bz;const l=
  o[0]=rx*sx;o[1]=ux*sy;o[2]=x*sz;o[3]=ax;o[4]=0;o[5]=uy*sy;o[6]=y*sz;o[7]=ay;o[8]=rz*sx;o[9]=uz*sy;o[10]=z*sz;o[11]=az;return o}
 
 /* everything about a car that only the eye cares about. The race fills in what it knows, the rest keeps itself alive */
-const newLook=()=>({sq:0,sqv:0,tp:0,tpv:0,tr:0,trv:0,hy:0,hp:0,hr:0,hpv:0,hrv:0,hty:0,ear:[0,0],earv:[0,0],blink:rnd(1,4),face:'o',ft:0,fl:0,wob:0,sc:null,tail:null,bounce:0,yaw0:0,spd:0,grow:1,shk:0,cs:0,csv:0});
+const newLook=()=>({sq:0,sqv:0,tp:0,tpv:0,tr:0,trv:0,hy:0,hp:0,hr:0,hpv:0,hrv:0,hty:0,ear:[0,0],earv:[0,0],blink:rnd(1,4),face:'o',ft:0,fl:0,wob:0,sc:null,tail:null,bounce:0,yaw0:0,spd:0,grow:1,shk:0,cs:0,csv:0,yw:0});
 /* springs: head and ears lean against acceleration (ax sideways, az forward), the body squashes */
 function lookTick(L,ax,az,dt){dt=Math.min(dt,.033);
  L.sqv+=(-L.sq*320-L.sqv*17)*dt;L.sq=clamp(L.sq+L.sqv*dt,-.45,.4);
@@ -42,15 +42,17 @@ function leanTick(L,roll,pit,dt,w){const RHZ=1.75*TAU/Math.sqrt(w||1),PHZ=2.4*TA
 function chain(a,n,len,x,y,z,wx,wy,wz,stiff,dt){if(!a){a=[];for(let i=0;i<=n;i++)a.push([x,y,z-i*len,0,0,0])}const p0=a[0];if(Math.hypot(p0[0]-x,p0[1]-y,p0[2]-z)>5)for(const p of a){p[0]=x;p[1]=y;p[2]=z}p0[0]=x;p0[1]=y;p0[2]=z;const d=Math.exp(-9*dt);
  for(let i=1;i<=n;i++){const p=a[i],q=a[i-1];for(let k=0;k<3;k++){p[k+3]=(p[k+3]+[wx,wy,wz][k]*stiff*dt)*d;p[k]+=p[k+3]*dt}let ex=p[0]-q[0],ey=p[1]-q[1],ez=p[2]-q[2];const l=Math.hypot(ex,ey,ez)||1,k=len/l;const ox=p[0],oy=p[1],oz=p[2];p[0]=q[0]+ex*k;p[1]=q[1]+ey*k;p[2]=q[2]+ez*k;if(dt>0){p[3]+=(p[0]-ox)/dt*.12;p[4]+=(p[1]-oy)/dt*.12;p[5]+=(p[2]-oz)/dt*.12}}return a}
 
+/* wheel i of a car, at x y z on it, wd wide, r high. A buckled one (14-1-harm.js) leans in at the top and staggers round: the front one on the side that was hit, and half as much the one across from it */
+function wheelM(o,c,i,x,y,z,wd,r){const w=c.w[i],h=c.lame||0,e=i%2?-1:1,q=h&&h*(i===(c.bent>0?0:1)?1:i===(c.bent>0?3:2)?.5:0);if(!q)return mE(o,x,y,z,w.r,w.s,0,wd,r,r);mE(_u,x+e*.07*q,y,z,0,w.s+e*q*(.08+.16*Math.cos(c.lph)),e*q*(.2+.24*Math.sin(c.lph)));mE(_h,0,0,0,w.r,0,0,wd,r,r);return mMul(o,_u,_h)}
 /* c: k model, drv driver, A B paints, x y z q, L look, w wheels [{c travel, s steer, r spin}], gy gx gz ground, off {bf,sp} parts lost, own parts */
 function drawCar(S,c,dt){const D=CARS[c.k],V=DRV[c.drv],L=c.L,W=D.wh,A=c.A,B=c.B,f=L.fl,g=c.gy||0,gx=c.gx||0,gz=c.gz||0,n=S.n,G=L.grow,/* your own car is made with more care */hi=S.hi||(c.me&&!ECO?1:0),K=hi&&!S.hi?'+':'';
- const q=L.sq,/* a rough road rattles through everything */sk=L.shk||0,wb=Math.sin(U.T.value*38+c.x)*L.wob*.012+(sk?Math.sin(U.T.value*67+c.sp*.3)*sk*.02:0),/* what sticks to it */dirt=c.mud||c.snw?2*(Math.round((c.mud||0)*7)+8*Math.round((c.snw||0)*7)):0;mQ(_b,c.x,c.y,c.z,c.q);if(G!==1){mE(_l,0,(G-1)*CH,0,0,0,0,G);mMul(_c,_b,_l);_b.set(_c)}
+ const q=L.sq,/* a rough road rattles through everything */sk=L.shk||0,wb=Math.sin(U.T.value*38+c.x)*L.wob*.012+(sk?Math.sin(U.T.value*67+c.sp*.3)*sk*.02:0),/* what sticks to it */dirt=c.mud||c.snw?2*(Math.round((c.mud||0)*7)+8*Math.round((c.snw||0)*7)):0;mQ(_b,c.x,c.y,c.z,c.q);if(G!==1){mE(_l,0,(G-1)*CH,0,0,0,0,G);mMul(_c,_b,_l);_b.set(_c)}/* a battered car waddles */if(L.yw){mE(_l,0,0,0,0,L.yw,0);mMul(_c,_b,_l);_b.set(_c)}
  /* part of the lean lifts the inside wheels: the whole car tips over the outside pair */if(Math.abs(L.tr)>.01){const k=L.tr*.3,px=k>0?-W.x:W.x,e=Math.cos(k),v=Math.sin(k);mE(_l,px-e*px-v*CH,-CH-v*px+e*CH,0,0,0,k);mMul(_c,_b,_l);_b.set(_c)}
  mE(_l,0,q*.3+wb+Math.abs(L.tr)*.3-(c.sag||0),0,L.tp,0,L.tr*.78,1-q*.45,1+q,1-q*.3);mMul(_c,_b,_l);
- const load=c.deck&&c.deck.length&&MNT[c.k],lost=c.off||0;/* something to carry? Then the wing makes way for a shelf. A plough takes the place of the bumper */S.get(K+'b'+c.k,()=>bodyGeo(c.k,hi),n,{sh:1,push:.2,part:1}).add(_c,A,B,Math.min(f,.98)+dirt,g,gx,gz,(lost.bf||c.parts&&c.parts.plow?0:1)+(load?4:lost.sp?0:2)+patOf(c));
+ const load=c.deck&&c.deck.length&&MNT[c.k],lost=c.off||0;/* something to carry? Then the wing makes way for a shelf. A plough takes the place of the bumper */S.get(K+'b'+c.k,()=>bodyGeo(c.k,hi),n,{sh:1,push:.2,part:1}).add(_c,A,B,Math.min(f,.98)+dirt,g,gx,gz,(lost.bf||c.parts&&c.parts.plow?0:1)+(load?4:lost.sp?0:2)+patOf(c)+dentOf(c));
  if(S.sil){const M=CARS[c.k],w=(M.wh.x+.07)/.93,l=(M.nose-M.rear)/3.44;mE(_l,0,0,0,0,0,0,w,1,l);mMul(_t,_c,_l);const b=S.get('shad',SHADG,40,{ink:0,sh:1,hid:1});b.add(_t,A,B,0,g,gx,gz);if(load&&c.pile){/* and a box for the load */const h=.35+c.pile.h*.5;mE(_l,0,load.shelf[0]-CH+c.pile.h*.45-.1,load.shelf[1]+.24,0,0,0,.8,h,.24);mMul(_t,_c,_l);b.add(_t,A,B,0,g,gx,gz)}}
  const wh=S.get(K+'wheel',()=>G1(hi?'wheel':'wheelL',()=>lite(!hi,wheelG)),n*4+8,{sh:1,push:.1}),fat=1+(c.fat||0)*.16;
- for(let i=0;i<4;i++){const w=c.w[i],front=i<2,r=(front?W.r:W.rb||W.r)*(1+(c.fat||0)*.05),wd=(front?W.w:W.wb||W.w)*fat;if(w.off)continue;mE(_l,(i%2?-1:1)*(W.x+(fat-1)*.14),(front?W.r:W.rb||W.r)-CH-w.c+(sk?Math.max(0,Math.sin(U.T.value*71+i*2.1))*sk*.05:0),front?W.f:W.b,w.r,w.s+(L.wob?Math.sin(U.T.value*30+i*2)*L.wob*.05:0),0,wd,r,r);mMul(_t,_b,_l);wh.add(_t,A,B,f,g,gx,gz)}
+ for(let i=0;i<4;i++){const w=c.w[i],front=i<2,r=(front?W.r:W.rb||W.r)*(1+(c.fat||0)*.05),wd=(front?W.w:W.wb||W.w)*fat;if(w.off)continue;wheelM(_l,c,i,(i%2?-1:1)*(W.x+(fat-1)*.14),(front?W.r:W.rb||W.r)-CH-w.c+(sk?Math.max(0,Math.sin(U.T.value*71+i*2.1))*sk*.05:0),front?W.f:W.b,wd,r);mMul(_t,_b,_l);wh.add(_t,A,B,f,g,gx,gz)}
  if(D.cop){const t=(U.T.value*5+c.x)%2<1,on=[[1,.2,.28],[.2,.45,1]],dk=[.22,.16,.3];for(let i=0;i<2;i++){mE(_l,0,1.74-CH,-.9,0,0,0);mMul(_t,_c,_l);S.get('lb'+i,()=>LBARG[i],n,{}).add(_t,A,(i?!t:t)?on[i]:dk,f)}}
  if(c.empty)return;
  /* driver */

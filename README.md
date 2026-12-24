@@ -39,6 +39,16 @@ swings you back and lets you go already rolling. Find back by yourself and it tu
 comes in from the side, lets its magnet down and pulls it out dripping. Rivers and lakes that are frozen do not hold a car
 either: it breaks through, and the hole stays.
 
+**Health** is the bar at the top left, and for a moment after every knock there is a small one over the car as well. While it is green, a knock only
+leaves a dent. Amber: the bumper hangs down and drags, the windscreen is cracked, and the car rocks and weaves a little. Red: soot, fire and black
+smoke, one wheel is buckled, and the car staggers from side to side, swings past its mark, pulls to the side that was hit and is slower. The two notches
+in the bar show where that begins. A white box with a red cross mends it on the way, the workshop between stages. The same goes for everybody: ram a
+rival often enough, and it is he who wobbles.
+
+**At zero** it blows up, and that costs a heart. As long as you have one left, the breakdown crew is on its way at once: a yellow van comes flying down the
+road, throws its tail round, hooks the wreck with its crane, wherever it lies, and two mechanics put the wheels back on and knock out the dents while your
+driver sails down into his seat. Four seconds after the bang they push you off again, with most of your health back.
+
 **Rivals** adapt to you, but only by driving better or worse. Their cars are exactly as fast as what is bolted onto them.
 Sunglasses: he takes it easy, brakes early, misses bends and shows off for the crowd. A headband: now he means it, late
 on the brakes, clean lines, nitro at the right moment, slipstreams, and the very best of them have learnt your gutter
@@ -62,6 +72,11 @@ live at the address above within a minute or two.
 
 - Driving: `06-phys.js` is Drifting Tofu's car model, step for step. `SHEET` holds the car sheets in its own units.
 - Patterns: `01-1-pattern.js`. Add a name to `PATN` and a line to `PATF`, and it shows up in the garage.
+- Damage: `14-1-harm.js`. `DMG` in `01-2-dent.js` says below which share of its health a car is dented, and below which it falls apart. `LAME` is how
+  badly it drives in each state, `weave()` what the buckled wheel does to the nose, `rocks()` and `waddle()` what the eye sees of it. What it costs in speed, grip and calm: `mood()`
+  in `14-race.js`. Keep the nose under 12 degrees: from there on it counts as a slide, and nitro, smoke and tyre noise would flicker with every wobble.
+- Dents, scrapes, cracked glass and soot are painted by the car's own shader (`DENTF` in `01-2-dent.js`), and so is the bumper that hangs by one end (`HANGF`): no extra models, no extra
+  drawing calls. In a model, piece 3 is glass and piece 2 is whatever does not dent.
 - Camera: `camera()` in `14-race.js`, Drifting Tofu's fixed view. In a jump the car may rise `RISE` metres in the picture,
   then the view goes with it, up and down.
 - The finish: `arrive()` in `14-race.js` parks everybody behind the line. Nobody is taken away, so places stay right.
@@ -76,7 +91,9 @@ live at the address above within a minute or two.
   `[colour, path, kind]`, on a sheet 100 units wide. The parts: `16-3-parts2d.js`. The drivers: `16-4-faces2d.js`. Cars,
   patterns and bosses: `16-5-cars2d.js`. Everything else, road signs too: `16-6-icons.js`. A new part needs an entry in
   `PART2D` under its own name, or its card stays empty.
-- The helicopter: `11-1-lift.js`. When it comes: the end of `sim()` in `14-race.js`.
+- The helicopter: `11-1-lift.js`. It is for getting lost. When it comes: the end of `sim()` in `14-race.js`.
+- The breakdown van: `11-3-crew.js`. It is for wrecks. When it comes: `RUN.tick()` in `18-run.js`. How long everything takes and how much health you get back: the numbers at the
+  top (`COME`, `WORK`, `MEND`). Where they work: `spot()`. What the two mechanics do when: `man()`. The van itself is `CARS.van`, drawn like any other car.
 - Where water lies and how high it stands: `waters()`, `rivers()`, `brook()` and `outlet()` in `08-stage.js`. Every waterfall is
   part of one way for the water: a spring in a pond, a brook, the rim, the fall, a pool that opens into the river, and on the
   coast the river goes over the edge into the sea. If there is no room for all of it, there is no waterfall. How it is painted:
@@ -96,7 +113,7 @@ live at the address above within a minute or two.
 - How far the body leans in a slide: `leanTick()` in `04-rig.js` and its call in `show()` in `14-race.js`.
 - Weight: `kg` of every part and `tune()` in `15-parts.js`, the six bodies in `BODY` in `16-foes.js`.
 - The car's face, scars, plates, trust and diary: `16-1-own.js`. The home screen: `18-1-home.js`.
-- The rev counter and the little planet: `17-0-dash.js`. They have a canvas of their own (`#ins`) with every dot the screen
+- The rev counter, the little planet and the health bar: `17-0-dash.js`. They have a canvas of their own (`#ins`) with every dot the screen
   has. Every piece is a flat drawing at its own depth; the letters are a distance field, sharp at any size.
 - The 3-2-1: `17-1-count.js`. Solid letters in the race itself that drop onto the road behind you.
 - The line round the cars: `04-1-line.js`. It reads the depth of the picture, and phones only do that properly when asked
