@@ -63,7 +63,7 @@ and which of its parts stay behind.
 part at home, take one off at a pit stop, or drill holes in everything.
 
 **A trip:** three regions, each with three stages and a boss. Stages are rallies, grudge matches, police getaways and
-CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 42 parts, and so do the
+CROSSROADS, laps on a circuit that runs through itself. After every stage you bolt on one of 43 parts, and so do the
 same nine rivals, who watch how much you have. You start with three hearts. A wreck or a missed cut costs one, and it is
 always the same car that gets patched up. A trip you leave half way can be continued.
 
